@@ -1,0 +1,152 @@
+# Playwright E2E Framework
+
+Playwright + TypeScript end-to-end tests for an AI-powered course creation feature: Page Object Model, CI in GitHub
+Actions with our own Docker image, HTML reports on GitHub Pages.
+
+> Work in progress. Sections marked _Coming soon_ are filled in as the framework is built.
+
+**Test report:** _Coming soon_ (GitHub Pages link).
+
+## Contents
+
+- [What is tested](#what-is-tested)
+- [Local setup](#local-setup)
+- [Running tests](#running-tests)
+- [Project structure](#project-structure)
+- [CI/CD and reports](#cicd-and-reports)
+- [Design decisions](#design-decisions)
+- [How AI was used](#how-ai-was-used)
+- [License](#license)
+
+## What is tested
+
+_Coming soon:_ the critical user journeys of AI course creation, chosen after manual exploration of the feature.
+
+## Local setup
+
+You need Linux, macOS or Windows with WSL2. The commands below are for Ubuntu (including Ubuntu on WSL2).
+
+### 1. Windows only: WSL2
+
+Work inside WSL2 with Ubuntu 24.04, and keep the project in the Linux file system (e.g. `~/projects`), not under
+`/mnt/c`: it is much faster.
+
+To see the browser window during local runs, WSLg must be on. It is on by default on Windows 11; check in WSL:
+
+```bash
+echo $DISPLAY    # should print something like :0
+```
+
+If it prints nothing, add `guiApplications=true` under `[wsl2]` in `%UserProfile%\.wslconfig`, then run
+`wsl --shutdown` in Windows and reopen the WSL terminal.
+
+### 2. Node.js
+
+Use Node.js 26 LTS, the same version as CI and the Docker image (Playwright needs at least Node 20).
+We recommend [nvm](https://github.com/nvm-sh/nvm), which installs Node in your home folder:
+
+1. Install nvm with the command from its [install guide](https://github.com/nvm-sh/nvm#installing-and-updating),
+   then open a new terminal.
+2. Install and select Node 26:
+
+   ```bash
+   nvm install 26
+   nvm use 26
+   node --version   # v26.x
+   ```
+
+   The project's `.nvmrc` names Node 26, so later, inside the project folder, `nvm use` is enough.
+
+### 3. Project and dependencies
+
+```bash
+git clone https://github.com/zlaman/playwright-e2e-framework.git
+cd playwright-e2e-framework
+npm ci
+```
+
+`npm ci` installs the exact versions from `package-lock.json`.
+
+### 4. Browser
+
+We use only full Chromium (no separate headless shell). One command downloads it and installs the Linux system
+libraries it needs; it asks for your password because the libraries are installed with `sudo apt-get`:
+
+```bash
+npx playwright install --with-deps --no-shell chromium
+```
+
+Check that the browser starts (a window opens; close it when done):
+
+```bash
+npx playwright open https://playwright.dev
+```
+
+### 5. Configuration (`.env`)
+
+Settings and credentials come from a `.env` file in the project root. It is git-ignored: never commit it.
+
+```bash
+cp .env.example .env
+```
+
+Then fill in the values:
+
+| Variable             | Meaning                                                                        | Example                       |
+| -------------------- | ------------------------------------------------------------------------------ | ----------------------------- |
+| `BASE_URL`           | Admin URL of the school under test, no trailing slash                          | `https://your-school.example` |
+| `USER_EMAIL`         | Email of the test account                                                      | `you@example.com`             |
+| `USER_PASSWORD`      | Password of the test account                                                   |                               |
+| `CLEANUP_AFTER_TEST` | `true`: delete the courses tests create; `false`: keep them as evidence        | `false`                       |
+| `HEADLESS`           | Local runs only. `false`: show the browser; `true`: no window. CI is headless. | `false`                       |
+| `WORKERS`            | Optional. Number of parallel workers (default: Playwright's choice; 2 in CI)   | `4`                           |
+
+In CI the same values come from GitHub Secrets and Variables.
+
+## Running tests
+
+| Command              | What it does                                                |
+| -------------------- | ----------------------------------------------------------- |
+| `npm test`           | Run all tests (regression)                                  |
+| `npm run test:smoke` | Run only the `@smoke` tests                                 |
+| `npm run report`     | Open the HTML report of the last run                        |
+| `npm run typecheck`  | Check the TypeScript types                                  |
+| `npm run lint`       | Lint (e.g. a missing `await`, `waitForTimeout`)             |
+| `npm run format`     | Format all files with Prettier (`format:check` only checks) |
+
+Any Playwright option can be added after `--`, e.g. `npm test -- --headed` or `npm test -- --repeat-each=10`.
+
+## Project structure
+
+_Coming soon._
+
+## CI/CD and reports
+
+Every pull request and every push to `main` runs these checks ([`ci.yml`](.github/workflows/ci.yml)); they don't
+need secrets and don't touch the live site:
+
+| Check             | What it runs                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| Compile           | `npm run typecheck`                                                                         |
+| Lint              | `npm run lint`                                                                              |
+| Format            | `npm run format:check`                                                                      |
+| Test discovery    | `npx playwright test --list`: every test file loads                                         |
+| Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                |
+| Docker build      | Builds the test runner image and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
+
+Pull requests also get an advisory AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
+following [REVIEW.md](REVIEW.md). Dependabot proposes dependency updates weekly.
+
+_Coming soon:_ the manual e2e run and where to find its reports.
+
+## Design decisions
+
+What was chosen and why, with the alternatives considered: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## How AI was used
+
+_Coming soon._
+
+## License
+
+[MIT](LICENSE)

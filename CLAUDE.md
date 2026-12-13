@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+Conventions for AI assistants (and humans) working on this repo. Decisions and their reasons are in
+`docs/DECISIONS.md`; follow them, and record any new decision there.
+
+## What this is
+
+A Playwright + TypeScript end-to-end framework for an AI-powered course creation feature (a live web app we don't
+own). Page Object Model, run in GitHub Actions inside our own Docker image, HTML reports on GitHub Pages.
+
+## Code rules
+
+- **Readable over clever.** Every line must be easy to explain. Use a small TypeScript subset: `import`/`export`,
+  `async`/`await`, page classes with `readonly` locators, simple type annotations, plain `type`s, and
+  `test.extend<{...}>()` for fixtures. No decorators, complex generics, enums or deep class hierarchies.
+- **Page objects** (`pages/`): one class per screen. Locators live in the page object, never in tests. Methods are
+  user actions or reads (`createCourse()`, `chapterTitles()`); assertions stay in tests.
+- **Locators:** `getByRole`, `getByLabel`, `getByTestId` first. No XPath, no CSS chains tied to layout.
+- **Waiting:** never `waitForTimeout` or fixed sleeps. Use web-first assertions (`await expect(locator)...`). Only AI
+  generation gets a longer, explicit timeout.
+- **AI output varies per run:** assert structure (title present, at least N chapters, lessons not empty), never the
+  exact generated text.
+- **Always `await`** Playwright calls; the linter enforces it (`no-floating-promises`).
+- **Test data:** unique names (prefix + timestamp); tests are independent and can run in parallel. Cleanup follows
+  `CLEANUP_AFTER_TEST` (default `false`: keep data as evidence).
+- **Tags:** only `@smoke` (a few critical, fast tests). Regression = the whole suite, no tag.
+
+## Configuration and secrets
+
+- `config/env.ts` is the only file that reads `process.env`. Everything else imports from it.
+- Locally values come from `.env` (git-ignored; template in `.env.example`); in CI from GitHub Secrets/Variables.
+- Never print, log or commit `.env`, credentials, cookies or the saved login state (`playwright/.auth/`).
+- The repo, logs, image and reports are public: no secrets in code, Docker build args, test titles or step names.
+- `private/` is git-ignored personal working material: don't reference it from committed files.
+
+## Versions
+
+Playwright 1.66.0 (pinned exactly), TypeScript 6.0.3 (not 7: typescript-eslint supports TS < 6.1), Node 26 LTS in
+CI and Docker. Full Chromium only (`channel: 'chromium'`); headless in CI, headed locally unless `HEADLESS=true`.
+
+## Git
+
+- Conventional Commits (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `chore:`, `refactor:`).
+- Work arrives on `main` through PRs that pass the required checks.

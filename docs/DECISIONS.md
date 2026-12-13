@@ -1,0 +1,170 @@
+# Decisions
+
+A short log of the technical decisions in this project: what was chosen, why, and which alternatives were
+considered. It ends with the challenges met along the way and ideas for future improvements.
+
+Format: **Decision** – why – alternatives considered.
+
+## Framework
+
+- **Playwright + TypeScript, Page Object Model.** Required by the task. Each page object wraps one screen, so a UI
+  change is fixed in one place. Locators live inside the page objects: that is the "selectors" layer.
+- **User-facing locators first** (`getByRole`, `getByLabel`, `getByTestId`). They survive layout changes and point
+  out accessibility problems. _Alternative:_ CSS/XPath – brittle when the markup changes.
+- **No fixed sleeps.** Web-first assertions retry until the UI reaches the expected state. Only AI generation gets a
+  longer, explicit timeout.
+- **Structural assertions for AI output.** The generated text differs on every run, so tests check its shape (title,
+  chapter count, lessons not empty), not its words. Quality of the content is a separate concern (optional LLM evals).
+- **A small TypeScript subset.** Classes, `async`/`await`, simple types, one generic for fixtures. Strict mode on.
+  Readable over clever.
+- **UI for the feature, API around it.** AI course creation has no API and is what we test, so it is always driven
+  through the UI. An API (Thinkific Admin API, or the app's own requests) is used for cleanup, persistence checks
+  and logout, where it is faster and less brittle than the UI.
+- **TypeScript 6.0.3, not the newest 7.x.** TypeScript 7 (the compiler rewritten in Go) is out, but typescript-eslint
+  supports only TypeScript < 6.1. We rely on its `no-floating-promises` rule to catch a missing `await`, the most
+  common cause of random failures in Playwright TypeScript code. TypeScript doesn't affect test runs (Playwright
+  compiles test files itself); it is only used for type checks and linting. _Alternative:_ TS 7 for type checks plus
+  TS 6 for linting – two versions is confusing, and the speed gain doesn't matter at this size. Upgrade when
+  typescript-eslint supports TS 7.
+- **Everything else on the latest version.** Playwright 1.66.0 pinned exactly (the browser build and Docker image
+  depend on it), Node 26 LTS in Docker and CI, ESLint 10, Prettier 3. The lockfile fixes versions; Dependabot
+  proposes upgrades.
+
+## Test design
+
+- **Explore first, then automate.** Manual exploration of the feature, a recording script for stable locators, then
+  a short agreed test plan. A senior SDET decides what is worth automating before writing code.
+- **Tags: only `@smoke`.** Smoke = a few critical, fast tests. Regression = the whole suite with no filter, so a new
+  test is included automatically. _Alternative:_ an `@regression` tag on every test – carries no information, and a
+  forgotten tag silently drops a test from the nightly run.
+
+## Configuration
+
+- **Same code, any environment; only configuration changes.** Locally `.env` (git-ignored) with `.env.example`
+  committed; `TEST_ENV=staging` would load `.env.staging`. In CI, values come from GitHub Secrets (sensitive),
+  Variables (plain settings) and run inputs (per-run choices, never secrets). `config/env.ts` is the only file that
+  reads `process.env`; it fails fast with a clear message when a value is missing.
+- **Email as a Secret – a trade-off of the public repo.** The repo is public and the email is a personal address
+  (public logs attract spam, and it is half of the login). In a private work repo with a dedicated test account I
+  would keep the email as a Variable: easier to see and change, and not really sensitive. Secrets are masked in
+  logs only; screenshots may still show it.
+- **Browser: full Chromium.** CI always headless; locally headed by default, `HEADLESS=true` to hide the window.
+  Only full Chromium is installed (no separate headless shell), with `channel: 'chromium'` so headless runs use the
+  real browser too: headless and headed behave the same.
+
+## Auth and test data
+
+- **Log in once with a setup project and reuse `storageState`.** Faster, and avoids hitting the login page in every
+  test. A `logout` teardown ends the session after the run (see Security).
+- **Unique test data, tests independent of each other.** Names use a prefix + timestamp; no test depends on another
+  or on run order, so tests can run in parallel.
+- **Keep test data by default (`CLEANUP_AFTER_TEST=false`).** Created courses stay as evidence of what the test did;
+  the course URL and the generated outline are also attached to the report. `CLEANUP_AFTER_TEST=true` deletes each
+  test's course at the end of the test. _Alternatives:_ delete only after passed tests, and a sweeper for old data
+  at the start of a run – more logic than needed now. _Risk:_ courses pile up (slower lists, possible course limit);
+  if it hurts, switch the default.
+
+## Reliability and flaky tests
+
+- **Retries: 0 locally, 1 in CI, and flaky fails the build.** A test that passes only on retry is reported as
+  "flaky", not "passed", and `--fail-on-flaky-tests` fails the build, so nothing is hidden. The retry exists to
+  record a trace (`on-first-retry`; `retain-on-failure` locally). _Alternative:_ no retries at all – no trace of the
+  failure, and network noise on a live site we don't control would fail runs.
+- **Handling a flaky test:** find the cause in the trace → reproduce with `--repeat-each=20` → fix. If it can't be
+  fixed now, quarantine with `test.fixme()` and a reason, so it stays visible as skipped.
+
+## Parallel runs and sharding
+
+- **Parallel by design** (`fullyParallel: true`). Workers: Playwright default locally, 2 in CI, adjustable with
+  `WORKERS`.
+- **Measure first, then scale out.** Run the suite with 1, 2, 4 and 8 workers and record duration and errors here.
+  UI tests mostly wait, so workers can exceed the CPU count; the likely limit is Thinkific (one account, AI rate
+  limits), not the runner. Add shards only when one machine is at its best worker count and the suite is still
+  slower than ~10 minutes.
+- **Shard-ready pipeline, 1 shard by default.** Blob reports and a merge job always run; the manual run has a
+  `shards` input (1/2/4).
+
+## CI
+
+- **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment` and `shards` inputs. A nightly
+  `schedule` is written but commented out. No e2e runs on push/PR: a test repo can have many PRs a day, and each run
+  uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the product's deploy pipeline
+  would call it after each release; we don't own Thinkific's deploys.
+- **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
+  discovery (`playwright test --list`), unit tests for our scripts and the Docker build. Each is a separate required
+  status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only. Test discovery
+  uses `--pass-with-no-tests` until the first test exists (Playwright fails when it finds none).
+- **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
+  PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
+  built and reviewed. `main` is protected by a ruleset: PR required, no force pushes or deletion, linear history,
+  squash merges only (the PR title becomes the Conventional Commit on `main`).
+- **Running e2e tests on PR code:** the manual run's branch selector runs that branch's code. Works for branches in
+  this repo (see Security for forks).
+- **Docker image per commit, used by the e2e run.** One `Dockerfile`: Ubuntu 24.04 + Node 26 → full Chromium →
+  `npm ci` → code, so the layer cache rebuilds only the code on a normal commit. Pushed to `ghcr.io` with tags
+  `sha-<commit>` (fixed), `PR-<n>` and `main` (moving). The e2e run never builds: it stops with a clear message if
+  the image for the commit doesn't exist. The image is the exact code, dependencies and browser that were tested.
+  _Alternatives:_ no Docker (runner installs browsers) – simpler, but no reproducible artifact; the official
+  Playwright image – much bigger than needed. Image size vs. official image: _to be measured_.
+- **Inside the image.** Node from the official binaries, checked against the published SHA-256 checksum.
+  _Alternative:_ the NodeSource setup script – runs a downloaded script as root. Chromium is installed with
+  `npx playwright@<version>` before `npm ci`, so a dependency change doesn't re-download the browser; a build step
+  fails if that version differs from `@playwright/test` in `package.json`. Images are pushed only from this repo,
+  not from forks or Dependabot PRs (their token can't write packages); those are only built.
+- **Dependabot** proposes weekly updates for npm packages, GitHub Actions (it updates the SHA pins) and the base
+  image. TypeScript is held below 6.1 until typescript-eslint supports TypeScript 7.
+- **One e2e workflow with three jobs:** `test` (shards) → `merge-report` (HTML report, redaction, secret check, zip
+  artifact, run summary) → `publish` (Pages). Only `publish` may write; it runs even when tests fail. _Alternative:_
+  a separate publish workflow (`workflow_run`) – two files to connect and the report fetched from another run.
+- **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history
+  for `main` runs: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 20 runs,
+  and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in git
+  history; `concurrency` keeps publishes from overlapping. Each run's Summary page links to everything.
+
+## Security
+
+The repo, its logs, the Docker image and the report are public, so sensitive data is protected in layers.
+
+- **E2E tests on PR code run only from branches in this repo, never from forks.** Anyone can fork a public repo and
+  open a PR. The e2e tests need secrets; running a stranger's code with them would let them print or send the
+  credentials. Enforced by GitHub's default (no secrets for fork PRs), and starting a manual run needs write access.
+  To test a fork PR, a team member reviews the code and pushes it to a branch here first.
+  On top of that, the repo allows pull requests from collaborators only, so outsiders can't open them at all.
+  _Alternatives:_ `pull_request_target` – gives secrets to fork code, a well-known trap; disabling forks – not
+  possible on a public repo, and not needed.
+- **Login is never recorded.** The login setup runs with trace, video and screenshots off.
+- **Traces are redacted, and the redaction is tested.** After the run, the email, password and cookie/authorization
+  header values are replaced with `***` in every trace. Before publishing, a check unpacks the whole report and
+  searches for the secret values and the real session cookie; if any is found, publishing stops.
+- **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
+  it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
+- **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are
+  passed only at `docker run`, never as build arguments.
+- **Workflow hardening.** Third-party actions pinned to a commit SHA (tags can be moved, as in the 2025
+  `tj-actions/changed-files` incident); least-privilege `GITHUB_TOKEN` per job; event data and inputs passed through
+  `env:`, never directly into `run:` (script injection); `npm ci` from the lockfile with dependency review.
+- **Repo settings.** Ruleset on `main` (see CI), secret scanning with push protection, Dependabot alerts and
+  security updates, private vulnerability reporting, Actions read-only by default, PRs from collaborators only.
+- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks and is advisory (prompt-injection
+  risk).
+- **Test account.** A real setup would use a dedicated test account with the minimum role; here it is the account
+  Thinkific provided. When the project ends: change the password, revoke tokens, delete secrets or archive the repo.
+
+## AI in the project
+
+- **Claude Code PR review** (advisory) against the project's rules in `CLAUDE.md` / `REVIEW.md`; authenticated with a
+  Claude Pro subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job
+  is skipped with a notice instead of failing. Its tools are limited to reading the PR and commenting.
+- **Skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and suggests the
+  next step).
+- **Optional LLM evals (Promptfoo).** Tests save each generated course as JSON; a non-blocking step scores it for
+  topic match, duplicates, language and structure.
+- **Open about AI use.** Built with Claude Code as a pair programmer; every line reviewed and explainable.
+
+## Challenges
+
+- _Filled in as we go._
+
+## Future improvements
+
+- _Filled in as we go._
