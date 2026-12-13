@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Local configuration and secrets (.env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Playwright output
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+
+# Personal working files
+private/
+
+# Personal editor / assistant settings (shared .claude/skills/ is committed)
+.claude/settings.local.json
+.idea/
+.vscode/
