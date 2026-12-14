@@ -78,9 +78,9 @@ Format: **Decision** – why – alternatives considered.
   also deletes each test's course at the end of the test, leaving the account empty after the run.
 - **Never enroll, and always delete a published course at the end of its test.** A published course is public and
   free to enroll in by default, and a course with enrollments can't be deleted. One stranger's enrollment would lock
-  the account's only course slot. So the publish test deletes its course right after its checks, even with
-  `CLEANUP_AFTER_TEST=false`, and "access" is checked through the public page and the admin preview, not by
-  enrolling.
+  the account's only course slot. So the publish test always deletes its course in the fixture teardown, which runs
+  even when a step fails or times out, and even with `CLEANUP_AFTER_TEST=false`. "Access" is checked through the
+  public page and the admin preview, not by enrolling.
 - **Never archive a course in tests.** An archived course is hidden from the course list (there is no "Archived"
   filter) and, from what we saw, still counts toward the limit, so cleanup could not find it.
 

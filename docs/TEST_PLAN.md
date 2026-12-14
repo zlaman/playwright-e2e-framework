@@ -151,6 +151,8 @@ Expect:
 - Preview: the sentence is shown.
 - After delete: public page 404.
 
+Cleanup: the delete runs in the fixture teardown, so it happens even if a step fails.
+
 ### Known bugs
 
 These check the expected behaviour and fail until the bug is fixed.
