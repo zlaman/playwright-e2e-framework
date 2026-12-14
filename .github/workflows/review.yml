@@ -1,6 +1,8 @@
-# AI code review of each PR by Claude Code, against the rules in REVIEW.md. Advisory: not a required check.
+# AI code review of each PR by Claude Code, against the rules in REVIEW.md. A required check for now: it passes when
+# skipped, and its comments don't block merging (see docs/DECISIONS.md).
 # Needs the Claude GitHub App installed on the repo and the CLAUDE_CODE_OAUTH_TOKEN secret (`claude setup-token`).
-# PRs from forks are skipped by the action, and Dependabot PRs get no secrets, so neither is reviewed.
+# Not reviewed: PRs from forks (skipped by the action), Dependabot PRs (no secrets), and PRs that change this file
+# (the action runs only when this file matches the version on main, so a PR can't rewrite the reviewer's instructions).
 name: AI review
 
 on:
