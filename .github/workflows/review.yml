@@ -20,7 +20,7 @@ jobs:
   review:
     name: Claude review
     if: github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       pull-requests: write
