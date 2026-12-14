@@ -38,6 +38,12 @@ Format: **Decision** – why – alternatives considered.
 
 - **Explore first, then automate.** Manual exploration of the feature, a recording script for stable locators, then
   a short agreed test plan. A senior SDET decides what is worth automating before writing code.
+- **A found bug stays in the suite as a failing test.** The test checks the expected behaviour, fails while the bug
+  exists, and passes by itself once it is fixed. Each bug gets its own test, so it doesn't stop a journey's other
+  checks; the journeys work around it. The report names the bug in the test title and its failure message.
+  _Alternative:_ `test.fail()` (Playwright's "expected to fail") keeps the run green and flags the fix when it comes,
+  but a green run hides that the product still has the bug. _Trade-off:_ the e2e run stays red while known bugs
+  exist, so a reader must check which tests failed: a new failure next to the known ones is the signal.
 - **Tags: only `@smoke`.** Smoke = a few critical, fast tests. Regression = the whole suite with no filter, so a new
   test is included automatically. _Alternative:_ an `@regression` tag on every test – carries no information, and a
   forgotten tag silently drops a test from the nightly run.
@@ -70,6 +76,11 @@ Format: **Decision** – why – alternatives considered.
 - **Keep the last test's course by default (`CLEANUP_AFTER_TEST=false`).** It stays as evidence until the next test
   needs the slot; the course URL and the generated outline are also attached to the report. `CLEANUP_AFTER_TEST=true`
   also deletes each test's course at the end of the test, leaving the account empty after the run.
+- **Never enroll, and always delete a published course at the end of its test.** A published course is public and
+  free to enroll in by default, and a course with enrollments can't be deleted. One stranger's enrollment would lock
+  the account's only course slot. So the publish test deletes its course right after its checks, even with
+  `CLEANUP_AFTER_TEST=false`, and "access" is checked through the public page and the admin preview, not by
+  enrolling.
 - **Never archive a course in tests.** An archived course is hidden from the course list (there is no "Archived"
   filter) and, from what we saw, still counts toward the limit, so cleanup could not find it.
 
