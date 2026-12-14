@@ -125,14 +125,14 @@ _Coming soon._
 Every pull request and every push to `main` runs these checks ([`ci.yml`](.github/workflows/ci.yml)); they don't
 need secrets and don't touch the live site:
 
-| Check             | What it runs                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| Compile           | `npm run typecheck`                                                                         |
-| Lint              | `npm run lint`                                                                              |
-| Format            | `npm run format:check`                                                                      |
-| Test discovery    | `npx playwright test --list`: every test file loads                                         |
-| Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                |
-| Docker build      | Builds the test runner image and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
+| Check             | What it runs                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Compile           | `npm run typecheck`                                                                                             |
+| Lint              | `npm run lint`                                                                                                  |
+| Format            | `npm run format:check`                                                                                          |
+| Test discovery    | `npx playwright test --list`: every test file loads                                                             |
+| Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                                    |
+| Docker build      | Builds the test runner image for amd64 and arm64 and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
 
 Pull requests also get an AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
 following [REVIEW.md](REVIEW.md). Dependabot proposes dependency updates weekly.

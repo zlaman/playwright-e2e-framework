@@ -7,15 +7,21 @@ FROM ubuntu:resolute-20261123@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a2784
 
 LABEL org.opencontainers.image.source=https://github.com/zlaman/playwright-e2e-framework
 
-# 1. Node.js from the official binaries, checked against the published checksum (Node needs libatomic1)
-ARG NODE_VERSION=26.15.0
+# 1. Node.js from NodeSource's apt repository (Ubuntu's own package is Node 22). apt checks the repository's
+# signature and picks the build for the image's architecture (amd64 or arm64).
+# The signing key itself is checked against a pinned SHA-256, so a replaced key fails the build
+# (key fingerprint 6F71F525282841EEDAF851B42F59B5F99B1BE0B4).
+ARG NODE_VERSION=26.15.0-1nodesource1
+ARG NODESOURCE_KEY_SHA256=b42e0321dabdc24e892115da705cf061167eac12a317f23d329862d0aa0a271d
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl xz-utils libatomic1 \
-  && curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
-  && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" \
-    | grep " node-v${NODE_VERSION}-linux-x64.tar.xz\$" | sha256sum -c - \
-  && tar -xJf "node-v${NODE_VERSION}-linux-x64.tar.xz" -C /usr/local --strip-components=1 --no-same-owner \
-  && rm "node-v${NODE_VERSION}-linux-x64.tar.xz" \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && mkdir -p /etc/apt/keyrings \
+  && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /etc/apt/keyrings/nodesource.asc \
+  && echo "${NODESOURCE_KEY_SHA256}  /etc/apt/keyrings/nodesource.asc" | sha256sum -c - \
+  && echo "deb [signed-by=/etc/apt/keyrings/nodesource.asc] https://deb.nodesource.com/node_26.x nodistro main" \
+    > /etc/apt/sources.list.d/nodesource.list \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends "nodejs=${NODE_VERSION}" \
   && rm -rf /var/lib/apt/lists/*
 
 # 2. Full Chromium and the system libraries it needs.

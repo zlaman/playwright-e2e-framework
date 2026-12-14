@@ -20,7 +20,7 @@ concurrency:
 jobs:
   compile:
     name: Compile
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -32,7 +32,7 @@ jobs:
 
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -44,7 +44,7 @@ jobs:
 
   format:
     name: Format
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -56,7 +56,7 @@ jobs:
 
   test-discovery:
     name: Test discovery
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     env:
       # The config needs a URL to load; no request is sent while listing tests
       BASE_URL: https://example.invalid
@@ -73,22 +73,30 @@ jobs:
   dependency-review:
     name: Dependency review
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
-  # Builds the test runner image and pushes it to ghcr.io. The e2e run uses the image of the commit it tests.
-  docker:
-    name: Docker build
-    runs-on: ubuntu-latest
+  # Builds the test runner image for each platform on a native runner (no emulation) and pushes it to ghcr.io as
+  # sha-<commit>-amd64 and sha-<commit>-arm64. The "Docker build" job below joins them into one image.
+  docker-platform:
+    name: Docker build ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
     env:
+      ARCH: ${{ matrix.arch }}
       # On a PR: the PR's head commit, not GitHub's temporary merge commit, so the image matches the branch
       COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
       REPOSITORY: ${{ github.repository }}
       # Push only from this repo: not from forks, and not from Dependabot (its token can't write packages)
       PUSH: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
@@ -97,17 +105,9 @@ jobs:
         with:
           ref: ${{ env.COMMIT }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Image tags
-        id: tags
-        run: |
-          image="ghcr.io/${REPOSITORY,,}"
-          tags="$image:sha-$COMMIT"
-          if [ -n "$PR_NUMBER" ]; then
-            tags="$tags,$image:PR-$PR_NUMBER"
-          else
-            tags="$tags,$image:main"
-          fi
-          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - name: Image tag
+        id: tag
+        run: echo "tag=ghcr.io/${REPOSITORY,,}:sha-$COMMIT-$ARCH" >> "$GITHUB_OUTPUT"
       - if: env.PUSH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -117,7 +117,59 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          platforms: linux/${{ matrix.arch }}
           push: ${{ env.PUSH == 'true' }}
-          tags: ${{ steps.tags.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ steps.tag.outputs.tag }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+
+  # Joins the platform images into one multi-platform image with the tags the e2e run uses: sha-<commit> (fixed) and
+  # PR-<n> or main (moving). `docker pull` then picks the right platform by itself.
+  docker:
+    name: Docker build
+    needs: docker-platform
+    # Runs even when a platform build failed, so this required check fails instead of being skipped
+    # (a skipped required check counts as passed)
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BUILD_RESULT: ${{ needs.docker-platform.result }}
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      REPOSITORY: ${{ github.repository }}
+      PUSH: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+    steps:
+      - name: Check the platform builds
+        run: |
+          if [ "$BUILD_RESULT" != "success" ]; then
+            echo "::error::A platform build did not succeed (result: $BUILD_RESULT)."
+            exit 1
+          fi
+      - if: env.PUSH != 'true'
+        run: echo "::notice::Images were built but not pushed (fork or Dependabot PR), so there is nothing to join."
+      - if: env.PUSH == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: env.PUSH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: env.PUSH == 'true'
+        name: Create the multi-platform image
+        run: |
+          image="ghcr.io/${REPOSITORY,,}"
+          if [ -n "$PR_NUMBER" ]; then
+            moving_tag="PR-$PR_NUMBER"
+          else
+            moving_tag="main"
+          fi
+          docker buildx imagetools create \
+            --tag "$image:sha-$COMMIT" \
+            --tag "$image:$moving_tag" \
+            "$image:sha-$COMMIT-amd64" \
+            "$image:sha-$COMMIT-arm64"
+          docker buildx imagetools inspect "$image:sha-$COMMIT"
