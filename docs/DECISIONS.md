@@ -130,7 +130,9 @@ Format: **Decision** – why – alternatives considered.
   fails if that version differs from `@playwright/test` in `package.json`. Images are pushed only from this repo,
   not from forks or Dependabot PRs (their token can't write packages); those are only built.
 - **Dependabot** proposes weekly updates for npm packages, GitHub Actions (it updates the SHA pins) and the base
-  image. TypeScript is held below 6.1 until typescript-eslint supports TypeScript 7.
+  image. TypeScript is held below 6.1 until typescript-eslint supports TypeScript 7. It doesn't update the
+  `NODE_VERSION` and `PLAYWRIGHT_VERSION` build arguments in the Dockerfile: those are changed by hand. A Playwright
+  bump from Dependabot fails the image build until `PLAYWRIGHT_VERSION` matches, which is the reminder.
 - **One e2e workflow with three jobs:** `test` (shards) → `merge-report` (HTML report, redaction, secret check, zip
   artifact, run summary) → `publish` (Pages). Only `publish` may write; it runs even when tests fail. _Alternative:_
   a separate publish workflow (`workflow_run`) – two files to connect and the report fetched from another run.
