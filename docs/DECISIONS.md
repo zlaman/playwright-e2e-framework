@@ -122,7 +122,8 @@ Format: **Decision** – why – alternatives considered.
   same CPU and memory as x64, and cheaper per minute for private repos. Only the amd64 image build uses an x64
   runner.
 - **Inside the image.** Node 26 from NodeSource's apt repository, version pinned: apt verifies the repository's
-  signature and picks the right build for amd64 or arm64. _Alternatives:_ Ubuntu's own `nodejs` package – Node 22
+  signature and picks the right build for amd64 or arm64. The signing key is checked against a pinned SHA-256, so
+  the version and the signer are both fixed. _Alternatives:_ Ubuntu's own `nodejs` package – Node 22
   with npm 9, too old; the official tarball checked against its SHA-256 – works, but needs per-architecture download
   code; NodeSource's setup script – runs a downloaded script as root. Chromium is installed with
   `npx playwright@<version>` before `npm ci`, so a dependency change doesn't re-download the browser; a build step
@@ -137,6 +138,15 @@ Format: **Decision** – why – alternatives considered.
   for `main` runs: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 20 runs,
   and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in git
   history; `concurrency` keeps publishes from overlapping. Each run's Summary page links to everything.
+- **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
+  images and Pages are free. The limits that matter here:
+  - Pages site: at most 1 GB. The last 20 runs with videos and traces must fit; measure a real report and keep fewer
+    runs if needed.
+  - Artifact storage: 500 MB on the Free plan. The docs don't say whether public repos count it; if they do, keep
+    report artifacts about 14 days instead of 90 (Pages keeps the history).
+  - Actions cache: 10 GB per repo, entries unused for 7 days are deleted. The Docker layer cache for two platforms
+    fits; when it's full, the oldest entries go first, so the worst case is a slower build.
+  - 20 concurrent jobs on the Free plan, shared by x64 and ARM. One push runs about 9 jobs.
 
 ## Security
 
@@ -187,4 +197,5 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 
 ## Future improvements
 
-- _Filled in as we go._
+- **Clean up old images on `ghcr.io`.** Every commit adds three tags (`sha-<commit>`, `-amd64`, `-arm64`). Storage
+  is free for public packages, but a scheduled job could delete `sha-` images older than a few weeks.
