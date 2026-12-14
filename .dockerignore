@@ -1,0 +1,13 @@
+# Never in the image: secrets, the saved login state, personal files
+.env
+.env.*
+!.env.example
+playwright/.auth/
+private/
+
+# Not needed in the image
+.git/
+node_modules/
+playwright-report/
+test-results/
+blob-report/
