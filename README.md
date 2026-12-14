@@ -99,7 +99,7 @@ Then fill in the values:
 | `USER_PASSWORD`      | Password of the test account                                                   |                               |
 | `CLEANUP_AFTER_TEST` | `true`: delete the courses tests create; `false`: keep them as evidence        | `false`                       |
 | `HEADLESS`           | Local runs only. `false`: show the browser; `true`: no window. CI is headless. | `false`                       |
-| `WORKERS`            | Optional. Number of parallel workers (default: Playwright's choice; 2 in CI)   | `4`                           |
+| `WORKERS`            | Optional. Number of parallel workers (default 1: one account, one course)      | `1`                           |
 
 In CI the same values come from GitHub Secrets and Variables.
 
