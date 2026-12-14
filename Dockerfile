@@ -1,7 +1,7 @@
 # Test runner image: Ubuntu 24.04 + Node.js 26 + full Chromium + project dependencies + our code.
 # Layers go from rarely to often changed, so a normal commit rebuilds only the last layer.
 # No secrets here: they are passed only at `docker run`.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 LABEL org.opencontainers.image.source=https://github.com/zlaman/playwright-e2e-framework
 
