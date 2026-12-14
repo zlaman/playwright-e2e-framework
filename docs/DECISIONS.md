@@ -100,12 +100,17 @@ Format: **Decision** – why – alternatives considered.
   squash merges only (the PR title becomes the Conventional Commit on `main`).
 - **Running e2e tests on PR code:** the manual run's branch selector runs that branch's code. Works for branches in
   this repo (see Security for forks).
-- **Docker image per commit, used by the e2e run.** One `Dockerfile`: Ubuntu 24.04 + Node 26 → full Chromium →
+- **Docker image per commit, used by the e2e run.** One `Dockerfile`: Ubuntu 26.04 + Node 26 → full Chromium →
   `npm ci` → code, so the layer cache rebuilds only the code on a normal commit. Pushed to `ghcr.io` with tags
   `sha-<commit>` (fixed), `PR-<n>` and `main` (moving). The e2e run never builds: it stops with a clear message if
   the image for the commit doesn't exist. The image is the exact code, dependencies and browser that were tested.
   _Alternatives:_ no Docker (runner installs browsers) – simpler, but no reproducible artifact; the official
   Playwright image – much bigger than needed. Image size vs. official image: _to be measured_.
+- **Base image: Ubuntu 26.04 LTS, pinned exactly** (`ubuntu:resolute-<date>@sha256:...`). Playwright supports it
+  (`v1.66.0-resolute` official image). The `26.04` tag moves with every Ubuntu rebuild; the dated tag names the
+  build for readers, and the digest guarantees it (tags can be moved, digests can't). Dependabot proposes both when
+  Ubuntu publishes a new build. _Alternative:_ 24.04 – older, also
+  supported until 2029; we took 26.04 when Dependabot proposed it, since Playwright already supports it.
 - **Inside the image.** Node from the official binaries, checked against the published SHA-256 checksum.
   _Alternative:_ the NodeSource setup script – runs a downloaded script as root. Chromium is installed with
   `npx playwright@<version>` before `npm ci`, so a dependency change doesn't re-download the browser; a build step
@@ -145,16 +150,19 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   `env:`, never directly into `run:` (script injection); `npm ci` from the lockfile with dependency review.
 - **Repo settings.** Ruleset on `main` (see CI), secret scanning with push protection, Dependabot alerts and
   security updates, private vulnerability reporting, Actions read-only by default, PRs from collaborators only.
-- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks and is advisory (prompt-injection
-  risk).
+- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that changes
+  its own workflow file: the action requires `review.yml` to match `main`, so a PR can't rewrite the reviewer's
+  instructions. Such PRs need extra care from a human reviewer.
 - **Test account.** A real setup would use a dedicated test account with the minimum role; here it is the account
   Thinkific provided. When the project ends: change the password, revoke tokens, delete secrets or archive the repo.
 
 ## AI in the project
 
-- **Claude Code PR review** (advisory) against the project's rules in `CLAUDE.md` / `REVIEW.md`; authenticated with a
+- **Claude Code PR review** against the project's rules in `CLAUDE.md` / `REVIEW.md`; authenticated with a
   Claude Pro subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job
-  is skipped with a notice instead of failing. Its tools are limited to reading the PR and commenting.
+  is skipped with a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now (it
+  passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an outage,
+  make it advisory again.
 - **Skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and suggests the
   next step).
 - **Optional LLM evals (Promptfoo).** Tests save each generated course as JSON; a non-blocking step scores it for

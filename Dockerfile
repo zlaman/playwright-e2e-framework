@@ -1,7 +1,9 @@
-# Test runner image: Ubuntu 24.04 + Node.js 26 + full Chromium + project dependencies + our code.
+# Test runner image: Ubuntu 26.04 + Node.js 26 + full Chromium + project dependencies + our code.
 # Layers go from rarely to often changed, so a normal commit rebuilds only the last layer.
 # No secrets here: they are passed only at `docker run`.
-FROM ubuntu:24.04
+# Ubuntu 26.04 LTS (resolute), pinned exactly: the dated tag names the Ubuntu build, the digest guarantees it
+# (a tag can be moved, a digest can't). Dependabot proposes both when Ubuntu publishes a new build.
+FROM ubuntu:resolute-20261123@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 LABEL org.opencontainers.image.source=https://github.com/zlaman/playwright-e2e-framework
 

@@ -134,7 +134,7 @@ need secrets and don't touch the live site:
 | Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                |
 | Docker build      | Builds the test runner image and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
 
-Pull requests also get an advisory AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
+Pull requests also get an AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
 following [REVIEW.md](REVIEW.md). Dependabot proposes dependency updates weekly.
 
 _Coming soon:_ the manual e2e run and where to find its reports.
