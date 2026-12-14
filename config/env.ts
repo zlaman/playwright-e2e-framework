@@ -26,11 +26,11 @@ function booleanValue(name: string, defaultValue: boolean): boolean {
   throw new Error(`${name} must be "true" or "false", got "${value}".`);
 }
 
-function workerCount(isCI: boolean): number | undefined {
+function workerCount(): number {
   const value = process.env.WORKERS;
   if (!value) {
-    // undefined lets Playwright choose (half of the CPU cores)
-    return isCI ? 2 : undefined;
+    // One test account allows only one course at a time, so tests run one by one (see docs/DECISIONS.md)
+    return 1;
   }
   const count = Number(value);
   if (!Number.isInteger(count) || count < 1) {
@@ -45,7 +45,7 @@ const isCI = Boolean(process.env.CI);
 // so commands that don't need them (e.g. listing tests) work without secrets.
 export const env = {
   isCI,
-  workers: workerCount(isCI),
+  workers: workerCount(),
   get baseUrl(): string {
     return required('BASE_URL');
   },

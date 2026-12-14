@@ -75,14 +75,25 @@ Format: **Decision** – why – alternatives considered.
 
 ## Parallel runs and sharding
 
-- **Parallel by design** (`fullyParallel: true`). Workers: Playwright default locally, 2 in CI, adjustable with
-  `WORKERS`.
-- **Measure first, then scale out.** Run the suite with 1, 2, 4 and 8 workers and record duration and errors here.
-  UI tests mostly wait, so workers can exceed the CPU count; the likely limit is Thinkific (one account, AI rate
-  limits), not the runner. Add shards only when one machine is at its best worker count and the suite is still
-  slower than ~10 minutes.
-- **Shard-ready pipeline, 1 shard by default.** Blob reports and a merge job always run; the manual run has a
-  `shards` input (1/2/4).
+- **Parallel by design, 1 worker in practice.** Tests are independent (`fullyParallel: true`, unique data, no order
+  dependency), but they run with **1 worker** (one test at a time) because we have **one test account** and its free
+  plan allows **only one course at a time**. While a course exists, "Create a course" shows an upgrade popup instead
+  of the creator. Two tests running at once would delete each other's course or be blocked by it: random failures.
+  `WORKERS` defaults to 1, locally and in CI.
+- **More workers or shards need a pool of test accounts, one account per running worker.** Each worker logs in with
+  its own account, so tests never compete for the same course slot. Shards are separate CI machines, so they need
+  the same pool. The pool keeps a **`currently_used` flag per account**: a worker claims a free account at start
+  (check-and-set, so two workers can't take the same one) and releases it at the end. The flags must live in a store
+  that every machine can reach, and a claim needs an expiry time, so a crashed run doesn't keep an account forever.
+  _Alternative:_ a fixed mapping without flags (account = shard index × workers + worker index): simpler, but safe
+  only while a single run uses the pool at a time. _Also:_ a paid plan with a higher course limit would allow
+  parallel tests on one account, but tests would still have to avoid touching each other's courses.
+- **Measure when the pool exists.** Then run the suite with 1, 2, 4 and 8 workers and record duration and errors here.
+  UI tests mostly wait, so workers can exceed the CPU count; the likely limit is Thinkific (AI rate limits), not the
+  runner. Add shards only when one machine is at its best worker count and the suite is still slower than ~10
+  minutes.
+- **Shard-ready pipeline, 1 shard by default.** Blob reports and a merge job always run, so turning on shards later
+  is a config change. Until there is an account pool, the run uses 1 shard.
 
 ## CI
 
@@ -195,9 +206,13 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 
 ## Challenges
 
-- _Filled in as we go._
+- **One course per account on the free plan.** Found during exploration. It turned a parallel suite into a
+  sequential one (1 worker); see "Parallel runs and sharding" for the account pool that would lift it.
 
 ## Future improvements
+
+- **A pool of test accounts with `currently_used` flags**, to run with several workers and shards (see "Parallel
+  runs and sharding"). Each account needs its own login state and its own logout at the end.
 
 - **Clean up old images on `ghcr.io`.** Every commit adds three tags (`sha-<commit>`, `-amd64`, `-arm64`). Storage
   is free for public packages, but a scheduled job could delete `sha-` images older than a few weeks.
