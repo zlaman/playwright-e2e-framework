@@ -111,8 +111,20 @@ Format: **Decision** – why – alternatives considered.
   build for readers, and the digest guarantees it (tags can be moved, digests can't). Dependabot proposes both when
   Ubuntu publishes a new build. _Alternative:_ 24.04 – older, also
   supported until 2029; we took 26.04 when Dependabot proposed it, since Playwright already supports it.
-- **Inside the image.** Node from the official binaries, checked against the published SHA-256 checksum.
-  _Alternative:_ the NodeSource setup script – runs a downloaded script as root. Chromium is installed with
+- **Multi-platform image (amd64 + arm64), built natively.** Each platform is built on its own runner
+  (`ubuntu-26.04` and `ubuntu-26.04-arm`) and pushed as `sha-<commit>-<arch>`; a final job joins them with
+  `docker buildx imagetools create` into `sha-<commit>` and `PR-<n>`/`main`, so `docker pull` picks the right
+  platform (x86 machines, Apple Silicon, ARM runners). That final job is the required "Docker build" check and fails
+  if a platform build failed (a skipped required check would count as passed). _Alternatives:_ one runner with QEMU
+  emulation – much slower, the browser's system packages install under emulation; Docker's reusable
+  `docker/github-builder` workflow – less YAML, but harder to read and explain.
+- **CI runs on ARM64 runners** (`ubuntu-26.04-arm`, same Ubuntu as the image): free for public repos with the
+  same CPU and memory as x64, and cheaper per minute for private repos. Only the amd64 image build uses an x64
+  runner.
+- **Inside the image.** Node 26 from NodeSource's apt repository, version pinned: apt verifies the repository's
+  signature and picks the right build for amd64 or arm64. _Alternatives:_ Ubuntu's own `nodejs` package – Node 22
+  with npm 9, too old; the official tarball checked against its SHA-256 – works, but needs per-architecture download
+  code; NodeSource's setup script – runs a downloaded script as root. Chromium is installed with
   `npx playwright@<version>` before `npm ci`, so a dependency change doesn't re-download the browser; a build step
   fails if that version differs from `@playwright/test` in `package.json`. Images are pushed only from this repo,
   not from forks or Dependabot PRs (their token can't write packages); those are only built.
