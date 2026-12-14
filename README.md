@@ -97,7 +97,7 @@ Then fill in the values:
 | `BASE_URL`           | Admin URL of the school under test, no trailing slash                          | `https://your-school.example` |
 | `USER_EMAIL`         | Email of the test account                                                      | `you@example.com`             |
 | `USER_PASSWORD`      | Password of the test account                                                   |                               |
-| `CLEANUP_AFTER_TEST` | `true`: delete the courses tests create; `false`: keep them as evidence        | `false`                       |
+| `CLEANUP_AFTER_TEST` | `true`: delete each test's course; `false`: keep the last one as evidence      | `false`                       |
 | `HEADLESS`           | Local runs only. `false`: show the browser; `true`: no window. CI is headless. | `false`                       |
 | `WORKERS`            | Optional. Number of parallel workers (default 1: one account, one course)      | `1`                           |
 

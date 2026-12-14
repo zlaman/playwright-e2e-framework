@@ -17,9 +17,13 @@ Format: **Decision** – why – alternatives considered.
   chapter count, lessons not empty), not its words. Quality of the content is a separate concern (optional LLM evals).
 - **A small TypeScript subset.** Classes, `async`/`await`, simple types, one generic for fixtures. Strict mode on.
   Readable over clever.
-- **UI for the feature, API around it.** AI course creation has no API and is what we test, so it is always driven
-  through the UI. An API (Thinkific Admin API, or the app's own requests) is used for cleanup, persistence checks
-  and logout, where it is faster and less brittle than the UI.
+- **UI for the feature, and for setup and cleanup too.** AI course creation has no API and is what we test, so it is
+  always driven through the UI. The plan was to use an API for cleanup and checks, but Thinkific's public APIs need
+  an API Access Token, which requires a paid plan ("Grow" or above); the free plan has no API section at all. Even
+  then the REST Admin API is read-only for courses, and the public GraphQL API can create and duplicate courses but
+  shows no course delete. The app's own GraphQL requests are internal and undocumented, so tests don't build on them.
+  Setup ("Start from scratch"), checks and cleanup therefore go through the UI. _Future:_ with a paid plan, GraphQL
+  `createCourse` for fast setup and REST `GET /courses/{id}/chapters` for quick checks.
 - **TypeScript 6.0.3, not the newest 7.x.** TypeScript 7 (the compiler rewritten in Go) is out, but typescript-eslint
   supports only TypeScript < 6.1. We rely on its `no-floating-promises` rule to catch a missing `await`, the most
   common cause of random failures in Playwright TypeScript code. TypeScript doesn't affect test runs (Playwright
@@ -58,11 +62,16 @@ Format: **Decision** – why – alternatives considered.
   test. A `logout` teardown ends the session after the run (see Security).
 - **Unique test data, tests independent of each other.** Names use a prefix + timestamp; no test depends on another
   or on run order, so tests can run in parallel.
-- **Keep test data by default (`CLEANUP_AFTER_TEST=false`).** Created courses stay as evidence of what the test did;
-  the course URL and the generated outline are also attached to the report. `CLEANUP_AFTER_TEST=true` deletes each
-  test's course at the end of the test. _Alternatives:_ delete only after passed tests, and a sweeper for old data
-  at the start of a run – more logic than needed now. _Risk:_ courses pile up (slower lists, possible course limit);
-  if it hurts, switch the default.
+- **Each test starts from an account with zero courses.** The free plan allows one course at a time, and a leftover
+  course (from an earlier test, a failed run or a manual check) would block the course creator. So a fixture first
+  deletes any existing course through the UI (Course settings → Delete course), then the test runs. This is the only
+  option with one account on the free plan. _Alternative:_ cleanup only at the end of each test – a crashed or
+  interrupted test would block every later test and run.
+- **Keep the last test's course by default (`CLEANUP_AFTER_TEST=false`).** It stays as evidence until the next test
+  needs the slot; the course URL and the generated outline are also attached to the report. `CLEANUP_AFTER_TEST=true`
+  also deletes each test's course at the end of the test, leaving the account empty after the run.
+- **Never archive a course in tests.** An archived course is hidden from the course list (there is no "Archived"
+  filter) and, from what we saw, still counts toward the limit, so cleanup could not find it.
 
 ## Reliability and flaky tests
 
