@@ -81,6 +81,20 @@ Format: **Decision** – why – alternatives considered.
   failure, and network noise on a live site we don't control would fail runs.
 - **Handling a flaky test:** find the cause in the trace → reproduce with `--repeat-each=20` → fix. If it can't be
   fixed now, quarantine with `test.fixme()` and a reason, so it stays visible as skipped.
+- **Let third-party traffic run; don't block it.** The admin keeps calling analytics, tracking and chat services
+  (product tours, a support chat widget, ad and visitor trackers) for as long as a page is open. Tests run the app
+  as a real user gets it. Blocking these hosts would be faster, but the app might behave differently, and a test
+  could pass only because something was switched off. _Alternative:_ block the hosts with `page.route()` – rejected
+  for now; possible later as an opt-in setting if traces or run time become a problem. What this traffic rules out:
+  - **No "wait until the network is quiet"** (`waitForLoadState('networkidle')`): the network never goes quiet, so
+    the wait only ends at the timeout. Tests wait for a specific UI state instead (a heading, a button, a URL), or
+    for one named app request when needed.
+  - **No "no failed requests" or "no console errors" checks across the page:** third-party calls fail or log errors
+    on their own (blocked trackers, timeouts), which would make such checks flaky. Only the app's own requests may be
+    checked.
+  - **Bigger, noisier traces and reports:** every trace also records the third-party calls, with their cookies and
+    visitor IDs. Redaction and the secret check have more to scan, and the report grows.
+  - **Timing numbers include their load:** step durations in reports are not pure Thinkific performance.
 
 ## Parallel runs and sharding
 
