@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Image tag (main, PR-<number> for a pull request, or sha-<commit>)
+        description: Image tag (main, PR-<number> for a pull request, or sha-<full 40-character commit SHA>)
         type: string
         required: true
         default: main

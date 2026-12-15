@@ -194,11 +194,12 @@ Format: **Decision** – why – alternatives considered.
   built and reviewed. `main` is protected by a ruleset: PR required, no force pushes or deletion, linear history,
   squash merges only (the PR title becomes the Conventional Commit on `main`).
 - **Running e2e tests on PR code: choose the image by its tag.** The run has a `tag` field, `main` by default; `PR-16`
-  runs the code of pull request 16. It says directly what is tested, and the workflow file itself always comes from
-  `main`. `main` and `PR-<n>` move with every build, so right after a push they still point to the previous one: wait
-  for the Docker build first. The log prints the image's digest, so it is always clear which build ran. _Alternative:_
-  find the image by the selected branch's last commit (`sha-<commit>`) – never outdated, but you choose a branch when
-  you mean a PR. Only branches of this repo get an image (see Security for forks).
+  runs the code of pull request 16. It says directly what is tested. `main` and `PR-<n>` move with every build, so
+  right after a push they still point to the previous one: wait for the Docker build first. The log prints the image's
+  digest, so it is always clear which build ran. The workflow file comes from `main` as long as "Use workflow from"
+  stays on `main`; another branch is only for testing a change to the workflow itself. _Alternative:_ find the image by
+  the selected branch's last commit (`sha-<commit>`) – never outdated, but you choose a branch when you mean a PR. Only
+  branches of this repo get an image (see Security for forks).
 - **The pipeline doesn't limit parallel runs or workers; the test account does.** Today we start one run at a time
   with 1 worker, by choice, because two runs on one account would delete each other's course and log each other out.
   With more accounts, the workflow only has to pass them to the tests (each worker needs its own, see "Parallel runs

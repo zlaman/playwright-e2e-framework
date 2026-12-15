@@ -146,12 +146,12 @@ following [REVIEW.md](REVIEW.md). To get one before opening the PR, see
 **E2E tests** run against the live site only when someone starts them ([`e2e.yml`](.github/workflows/e2e.yml)):
 Actions → **E2E tests** → **Run workflow**. Keep the branch on `main` and fill in:
 
-| Field         | Value                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| `tag`         | The image to test: `main` (default), `PR-<number>` for a pull request, or `sha-<commit>` |
-| `suite`       | `smoke` or `regression`                                                                  |
-| `environment` | The GitHub environment with the site and the test account                                |
-| `workers`     | Number of tests running at the same time                                                 |
+| Field         | Value                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `tag`         | The image to test: `main` (default), `PR-<number>` for a pull request, or `sha-<full 40-character commit SHA>` |
+| `suite`       | `smoke` or `regression`                                                                                        |
+| `environment` | The GitHub environment with the site and the test account                                                      |
+| `workers`     | Number of tests running at the same time                                                                       |
 
 After a push, wait for the "Docker build" check before you start: until then `main` and `PR-<number>` still point to the
 previous build.
