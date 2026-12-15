@@ -67,8 +67,12 @@ export class CoursesApi {
     });
     logCall(String(response.status));
     const text = await response.text();
-    // Not JSON: an error page, e.g. a bot check
-    const answer: ApiAnswer = text.startsWith('{') ? JSON.parse(text) : {};
+    let answer: ApiAnswer = {};
+    try {
+      answer = JSON.parse(text);
+    } catch {
+      // Not JSON: an error page (e.g. a bot check) or a cut-off answer. The check below reports it.
+    }
     // GraphQL answers 200 also when something went wrong, so check the content too
     if (!response.ok || !answer.data || answer.errors) {
       // Hide first, then cut: half an email would not be recognized

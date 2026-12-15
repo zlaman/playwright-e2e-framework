@@ -180,7 +180,8 @@ all sessions of the account.
 
 Traces record everything the browser sends, including cookies and the account's email. The workflow hides these and checks
 the report before it uploads anything. Before you share a local report, do the same: `npm run report:hide-secrets`, then
-`npm run report:check`.
+`npm run report:check`. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
+[DECISIONS](docs/DECISIONS.md)).
 
 ## Design decisions
 

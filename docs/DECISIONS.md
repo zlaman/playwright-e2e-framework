@@ -307,11 +307,22 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   error and in the trace's log. One more header is hidden: an ad network sends back the visitor's IP address, which
   after a local run is our own. Before publishing, a check unpacks the whole report, also the results packed inside
   `index.html`; if anything is left, it names the file and publishing stops. The check wants every cookie to be `***`
-  instead of searching for the real session cookie, because that one is already deleted after the logout. In
-  Playwright 1.66.0 a trace holds cookies only in its `.network` files (tested with a known cookie); repeat that test
-  when upgrading Playwright. Unit tests with fake data cover both scripts. _Limits:_ text inside screenshots and
-  videos can't be hidden (the account's name is visible), and one advertising request holds a hash of the email.
-  _Tools:_ `fflate` because Node can't read zip files, `tsx` to run the TypeScript scripts.
+  instead of searching for the real session cookie, because that one is already deleted after the logout. Tested with
+  known cookies in Playwright 1.66.0; repeat that when upgrading. Unit tests with fake data cover both scripts.
+  _Limits:_ cookies passed to `addCookies()` and headers passed to `page.request` in test code are not found, so don't
+  use these with real secrets; text inside screenshots and videos can't be hidden (the account's name is visible), and
+  one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip files, `tsx` to run
+  the TypeScript scripts.
+- **Trade-off: traces are public.** They are in the reports on Pages and in the workflow artifacts, which anyone with
+  a GitHub account can download from a public repo. We keep them because this is a demo project: a reviewer can open a
+  failed test and follow it step by step, and a failure that happens only in CI can be understood.
+  - _The risk:_ a trace records almost everything (page content, requests, headers, third-party traffic). Hiding covers
+    only the places we know, and while building it we found new ones several times. So it can't be guaranteed.
+  - _Why it is acceptable here:_ a free-plan account used for the tests, secrets hidden and checked before publishing,
+    the session ended after the run, and only the last 5 CI runs and the last local run on the site.
+  - _In a company project:_ no public traces. Keep them in private storage, or publish the report without them (steps,
+    log, screenshots and videos stay).
+  - _If a secret gets out anyway:_ change the password first, then delete the report from the site and the artifact.
 - **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
   it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
 - **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are
