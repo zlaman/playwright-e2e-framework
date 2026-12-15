@@ -1,5 +1,7 @@
 # The e2e tests against the live site, started by hand: Actions → E2E tests → Run workflow.
 # Runs inside the image that CI built for the selected branch's last commit, so nothing is installed or built here.
+# Runs can go at the same time, each with several workers, but every worker needs its own test account. With one account:
+# start one run at a time, with 1 worker.
 # Nothing is uploaded yet: the report and traces can hold cookies, and anyone can download artifacts of a public repo.
 name: E2E tests
 
@@ -11,23 +13,26 @@ on:
         type: choice
         options: [smoke, regression]
         default: smoke
+      environment:
+        description: GitHub environment with the site and the test account
+        type: choice
+        options: [production]
+        default: production
+      workers:
+        description: Tests running at the same time (keep 1 while there is one test account)
+        type: number
+        default: 1
 
 # No repository access needed: the code is in the image, and the image is public
 permissions: {}
-
-# One run at a time: there is one test account, and the logout at the end of a run ends all its sessions.
-# A second run waits for the first one.
-concurrency:
-  group: e2e
-  cancel-in-progress: false
 
 jobs:
   test:
     name: Test (${{ inputs.suite }})
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 30
-    # Holds the secrets USER_EMAIL and USER_PASSWORD, and the variable BASE_URL
-    environment: production
+    # Holds the secrets USER_EMAIL and USER_PASSWORD and the variable BASE_URL
+    environment: ${{ inputs.environment }}
     env:
       COMMIT: ${{ github.sha }}
       REPOSITORY: ${{ github.repository }}
@@ -47,8 +52,9 @@ jobs:
           BASE_URL: ${{ vars.BASE_URL }}
           USER_EMAIL: ${{ secrets.USER_EMAIL }}
           USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
+          WORKERS: ${{ inputs.workers }}
           NPM_SCRIPT: ${{ inputs.suite == 'smoke' && 'test:smoke' || 'test' }}
         run: |
           docker run --rm --init --ipc=host \
-            -e BASE_URL -e USER_EMAIL -e USER_PASSWORD \
+            -e BASE_URL -e USER_EMAIL -e USER_PASSWORD -e WORKERS \
             "$IMAGE" npm run "$NPM_SCRIPT"

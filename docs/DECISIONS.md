@@ -176,8 +176,8 @@ Format: **Decision** – why – alternatives considered.
 
 ## CI
 
-- **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment` and `shards` inputs (so far only
-  `suite`; the only environment is `production`). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many PRs a day, and each run
+- **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment`, `workers` and `shards` inputs (`shards`
+  comes with the report jobs; the only environment so far is `production`). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many PRs a day, and each run
   uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the product's deploy pipeline
   would call it after each release; we don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
@@ -189,9 +189,10 @@ Format: **Decision** – why – alternatives considered.
   squash merges only (the PR title becomes the Conventional Commit on `main`).
 - **Running e2e tests on PR code:** the manual run's branch selector runs that branch's code. Works for branches in
   this repo (see Security for forks).
-- **One e2e run at a time (`concurrency`).** There is one test account, and the logout at the end of a run ends all its
-  sessions, so two runs would log each other out. A second run waits. GitHub can't see local runs: don't start one
-  while CI runs.
+- **The pipeline doesn't limit parallel runs or workers; the test account does.** Today we start one run at a time with 1
+  worker, by choice, because two runs on one account would delete each other's course and log each other out. With more
+  accounts, the workflow only has to pass them to the tests (each worker needs its own, see "Parallel runs and sharding"). _Alternative:_ a `concurrency` group that queues the runs – protects
+  against starting two by mistake, but builds today's account limit into the pipeline.
 - **`docker run` in a step, not the job's `container:` setting.** The workflow can check first that the image exists and
   say what to do if not, and the same command works on any machine with Docker. _Alternative:_ `container:` – shorter,
   but a missing image fails with Docker's own error before any step runs.

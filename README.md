@@ -101,8 +101,8 @@ Then fill in the values:
 | `HEADLESS`           | Local runs only. `false`: show the browser; `true`: no window. CI is headless. | `false`                       |
 | `WORKERS`            | Optional. Number of parallel workers (default 1: one account, one course)      | `1`                           |
 
-In CI the first three come from the GitHub environment `production`: `USER_EMAIL` and `USER_PASSWORD` are secrets,
-`BASE_URL` is a variable.
+In CI they come from the GitHub environment chosen for the run (`production`): `USER_EMAIL` and `USER_PASSWORD` are
+secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
 
 ## Running tests
 
@@ -144,10 +144,13 @@ following [REVIEW.md](REVIEW.md). To get one before opening the PR, see
 [Review your changes before a PR](#review-your-changes-before-a-pr). Dependabot proposes dependency updates weekly.
 
 **E2E tests** run against the live site only when someone starts them ([`e2e.yml`](.github/workflows/e2e.yml)):
-Actions → **E2E tests** → **Run workflow**, then choose the branch and the suite (`smoke` or `regression`). They run
-inside the image that CI built for the branch's last commit, so a branch needs an open PR and a finished Docker build.
-Only one run goes at a time. Don't run tests locally meanwhile: the logout at the end of a run ends all sessions of the
-account.
+Actions → **E2E tests** → **Run workflow**, then choose the branch, the suite (`smoke` or `regression`), the environment
+and the number of workers. They run inside the image that CI built for the branch's last commit, so a branch needs an
+open PR and a finished Docker build.
+
+The workflow doesn't limit parallel runs or workers; the test account does. With one account, start one run at a time with
+1 worker, and don't run tests locally meanwhile: tests delete leftover courses, and the logout at the end of a run ends
+all sessions of the account.
 
 _Coming soon:_ where to find the reports.
 
