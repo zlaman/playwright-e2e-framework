@@ -139,7 +139,8 @@ need secrets and don't touch the live site:
 | Docker build      | Builds the test runner image for amd64 and arm64 and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
 
 Pull requests also get an AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
-following [REVIEW.md](REVIEW.md). Dependabot proposes dependency updates weekly.
+following [REVIEW.md](REVIEW.md). To get one before opening the PR, see
+[Review your changes before a PR](#review-your-changes-before-a-pr). Dependabot proposes dependency updates weekly.
 
 _Coming soon:_ the manual e2e run and where to find its reports.
 
@@ -149,7 +150,17 @@ What was chosen and why, with the alternatives considered: [docs/DECISIONS.md](d
 
 ## How AI was used
 
-_Coming soon._
+### Review your changes before a PR
+
+In [Claude Code](https://code.claude.com/docs), opened in the project folder, type `/review-changes`. It reviews
+everything that is not on `main` yet, committed or not.
+
+It follows the same rules as the PR review ([REVIEW.md](REVIEW.md)) and lists the problems it finds, most important
+first. It runs in a subagent, which doesn't see your chat, and doesn't change files or run tests. The findings are
+numbered: you choose which ones Claude fixes, e.g. "fix 1 and 3".
+The command is a skill: [`.claude/skills/review-changes/SKILL.md`](.claude/skills/review-changes/SKILL.md).
+
+_Coming soon:_ the other uses of AI in this project.
 
 ## License
 

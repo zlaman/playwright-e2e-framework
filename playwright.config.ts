@@ -8,6 +8,8 @@ export default defineConfig({
   globalSetup: './tests/global-setup.ts',
   globalTeardown: './tests/global-teardown.ts',
   fullyParallel: true,
+  // Per test (Playwright's default is 30 s, too short for the long journeys)
+  timeout: 60_000,
   // In CI: a leftover test.only fails the run, and so does a test that passes only on retry
   forbidOnly: env.isCI,
   failOnFlakyTests: env.isCI,
@@ -25,6 +27,9 @@ export default defineConfig({
     headless: env.isCI ? true : env.headless,
     // Full HD, the same locally and in CI, so layouts (and screenshots) don't depend on the machine
     viewport: { width: 1920, height: 1080 },
+    // One click, fill or wait, and one page load. Without these limits, a stuck step uses up the whole test's time.
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     trace: env.isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     // Videos are scaled down to 800x450 by default; full HD keeps the text readable (kept only for failed tests)

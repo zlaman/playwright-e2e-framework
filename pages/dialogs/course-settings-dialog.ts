@@ -32,6 +32,12 @@ export class CourseSettingsDialog {
     });
   }
 
+  async courseName(): Promise<string> {
+    return step(`Reading 'Course Name' field`, async () => {
+      return this.courseNameInput.inputValue();
+    });
+  }
+
   async save(): Promise<void> {
     await step(`Clicking 'Save settings' button`, async () => {
       await this.saveButton.click();

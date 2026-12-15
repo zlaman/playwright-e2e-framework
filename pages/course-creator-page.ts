@@ -2,12 +2,13 @@ import type { Locator, Page } from '@playwright/test';
 import { step } from '../utils/step';
 import type { Chapter } from '../types/chapter';
 
-// AI generation takes ~5–6 s; 60 s leaves room for a slow day. The only long wait in the suite.
-const aiGenerationTimeout = 60_000;
+// AI generation takes ~5–6 s; 30 s leaves room for a slow day. Every other action has 15 s (playwright.config.ts).
+const aiGenerationTimeout = 30_000;
 
 // AI course creator: /hub/courses/outline ("Build a course curriculum")
 export class CourseCreatorPage {
   readonly page: Page;
+  readonly pageIsRunning: Locator;
   readonly titleInput: Locator;
   readonly descriptionInput: Locator;
   readonly buildCurriculumButton: Locator;
@@ -20,6 +21,9 @@ export class CourseCreatorPage {
 
   constructor(page: Page) {
     this.page = page;
+    // The server sends the form ready-made, so it shows before its code runs, and clicks made then are lost.
+    // Next.js (the app's framework) adds this invisible element once the code runs.
+    this.pageIsRunning = page.locator('next-route-announcer');
     this.titleInput = page.getByTestId('ai-outline-name-input');
     this.descriptionInput = page.getByTestId('ai-outline-prompt-input');
     // Its text changes: "Build curriculum" → "Building curriculum..." → "Rebuild curriculum"
@@ -37,11 +41,13 @@ export class CourseCreatorPage {
   async goto(): Promise<void> {
     await step('Opening the course creator', async () => {
       await this.page.goto('/hub/courses/outline', { waitUntil: 'domcontentloaded' });
+      await this.pageIsRunning.waitFor({ state: 'attached' });
     });
   }
 
   async fillTitle(title: string): Promise<void> {
     await step(`Filling '${title}' in 'Course title' field`, async () => {
+      await this.pageIsRunning.waitFor({ state: 'attached' }); // Tests can also get here from the dashboard
       await this.titleInput.fill(title);
     });
   }
