@@ -10,12 +10,12 @@ import { join } from 'node:path';
 const runsToKeep = 5;
 
 export type Run = {
-  name: string; // <run number>-<attempt>, e.g. "12-1"
+  name: string; // <run number>-<attempt>, e.g. "12-1"; for a local run e.g. "local-2026-12-15"
   date: string; // when it was published, e.g. "2026-12-15T20:00:00.000Z"
   suite: string;
   tag: string;
   result: string;
-  url: string; // the run on GitHub Actions
+  url: string; // the run on GitHub Actions; empty for a local run
 };
 
 // Adds the report to the site, deletes the oldest runs and rebuilds both index pages
@@ -27,11 +27,14 @@ export function addRunToSite(siteFolder: string, reportFolder: string, run: Run)
   cpSync(reportFolder, runFolder, { recursive: true });
   writeFileSync(join(runFolder, 'run.json'), JSON.stringify(run));
 
+  // Keeps the last runs on GitHub, and the last local run however old it is
   const runs = readRuns(runsFolder);
-  for (const oldRun of runs.slice(runsToKeep)) {
+  const lastGitHubRuns = runs.filter((run) => run.url !== '').slice(0, runsToKeep);
+  const lastLocalRun = runs.find((run) => run.url === '');
+  const keptRuns = runs.filter((run) => lastGitHubRuns.includes(run) || run === lastLocalRun);
+  for (const oldRun of runs.filter((run) => !keptRuns.includes(run))) {
     rmSync(join(runsFolder, oldRun.name), { recursive: true });
   }
-  const keptRuns = runs.slice(0, runsToKeep);
   writeFileSync(join(runsFolder, 'index.html'), runsPage(keptRuns));
   writeFileSync(join(siteFolder, 'index.html'), redirectPage(keptRuns[0]));
   // Tells GitHub to serve the files as they are, without building them with Jekyll
@@ -49,8 +52,15 @@ function readRuns(runsFolder: string): Run[] {
 
 // "4-1" → "Run #4", "4-2" → "Run #4, attempt 2" (the same run started again with "Re-run jobs")
 function runTitle(run: Run): string {
+  if (run.url === '') {
+    return 'Local run';
+  }
   const [number, attempt] = run.name.split('-');
   return attempt === '1' ? `Run #${number}` : `Run #${number}, attempt ${attempt}`;
+}
+
+function runDetails(run: Run): string {
+  return run.url === '' ? "Run on a developer's computer" : `<a href="${run.url}">Run on GitHub</a>`;
 }
 
 function redirectPage(latestRun: Run): string {
@@ -70,7 +80,7 @@ function runsPage(runs: Run[]): string {
   <td>${run.suite}</td>
   <td>${run.tag}</td>
   <td>${run.result}</td>
-  <td><a href="${run.url}">Run on GitHub</a></td>
+  <td>${runDetails(run)}</td>
 </tr>`,
   );
   return `<!doctype html>
@@ -83,7 +93,7 @@ function runsPage(runs: Run[]): string {
   th, td { padding: 0.5rem 1rem; border-bottom: 1px solid #ccc; text-align: left; }
 </style>
 <h1>E2E test reports</h1>
-<p>The last ${runsToKeep} runs, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
+<p>The last ${runsToKeep} runs on GitHub and the last local run, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
 <table>
 <tr><th>Report</th><th>Date (UTC)</th><th>Suite</th><th>Image tag</th><th>Result</th><th>Details</th></tr>
 ${rows.join('\n')}

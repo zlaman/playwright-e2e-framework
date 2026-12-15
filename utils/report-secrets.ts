@@ -13,9 +13,19 @@ type NameAndValue = { name: string; value: string };
 type Message = { headers: NameAndValue[]; cookies: NameAndValue[] };
 type NetworkEntry = { snapshot: { request: Message; response: Message } };
 
-const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authorization'];
+// x-proxy-origin: an ad network sends back the visitor's IP address in it, after a local run that is our own
+const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authorization', 'x-proxy-origin'];
 
-// Replaces the email, password, cookies and authorization headers with *** in every trace. Returns the number of traces.
+// Playwright writes down all headers of a `page.request` call, in two ways:
+//   in the error when it fails:   "    - cookie: a=b; c=d"
+//   in the log inside the trace:  "message":"  cookie: a=b; c=d"
+const headerStart = `(- |"  )(${secretHeaders.join('|')}): `;
+// In plain text the value ends at the end of the line
+const headerInText = new RegExp(`${headerStart}([^\\r\\n]+)`, 'gi');
+// In JSON a line break is written as \n and a quote inside the value as \", so it ends at \n or at a quote without \
+const headerInJson = new RegExp(`${headerStart}((?:\\\\[^nr]|[^\\r\\n\\\\"])+)`, 'gi');
+
+// Replaces the email, password, cookies and secret headers with *** in every trace. Returns the number of traces.
 export function hideSecretsInTraces(reportFolder: string, login: Login): number {
   const traces = listFiles(reportFolder).filter((file) => file.endsWith('.zip'));
   for (const trace of traces) {
@@ -47,7 +57,12 @@ function hideInFile(name: string, data: Buffer, login: Login): Buffer {
   if (name.endsWith('.network')) {
     text = hideCookies(text);
   }
+  text = text.replace(headerInLogText(text), '$1$2: ***');
   return Buffer.from(replaceForms(text, [login.password, login.email].flatMap(formsInFile)), 'latin1');
+}
+
+function headerInLogText(text: string): RegExp {
+  return text.startsWith('{') ? headerInJson : headerInText;
 }
 
 function findInFile(name: string, data: Buffer, login: Login): string[] {
@@ -71,7 +86,10 @@ function findInFile(name: string, data: Buffer, login: Login): string[] {
       .flatMap(cookiesOf)
       .some((cookie) => cookie.value !== '***')
   ) {
-    found.push(`${name}: cookie or authorization header`);
+    found.push(`${name}: cookie or secret header`);
+  }
+  if ([...text.matchAll(headerInLogText(text))].some((match) => match[3] !== '***')) {
+    found.push(`${name}: cookie or secret header in a log text`);
   }
   if (name === 'index.html') {
     found.push(...findInZip(name, packedData(text), login));

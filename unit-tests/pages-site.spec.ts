@@ -8,7 +8,9 @@ function publish(folder: string, name: string, hour = 10, reportText = `report $
   const report = join(folder, 'report');
   mkdirSync(report, { recursive: true });
   writeFileSync(join(report, 'index.html'), reportText);
-  const run: Run = { name, date: `2026-12-15T${hour}:00:00.000Z`, suite: 'smoke', tag: 'main', result: 'success', url: '#' };
+  const date = new Date(Date.UTC(2026, 11, 15, hour)).toISOString();
+  const url = name.startsWith('local') ? '' : '#';
+  const run: Run = { name, date, suite: 'smoke', tag: 'main', result: 'success', url };
   addRunToSite(join(folder, 'site'), report, run);
 }
 
@@ -52,6 +54,25 @@ test('names the runs as GitHub does, with the attempt only for a re-run', ({}, t
   const list = readSiteFile(folder, 'runs/index.html');
   expect(list).toContain('<a href="4-1/">Run #4</a>');
   expect(list).toContain('<a href="4-2/">Run #4, attempt 2</a>');
+});
+
+test('shows the last local run without a run number, and keeps it after 5 newer runs on GitHub', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+
+  publish(folder, 'local-2026-12-13', 8);
+  publish(folder, 'local-2026-12-14', 9);
+  publish(folder, '1-1', 10);
+  publish(folder, '2-1', 11);
+  publish(folder, '3-1', 12);
+  publish(folder, '4-1', 13);
+  publish(folder, '5-1', 14);
+  publish(folder, '6-1', 15);
+
+  const list = readSiteFile(folder, 'runs/index.html');
+  const listed = list.match(/(?<=href=")[\w-]+(?=\/")/g);
+  expect(listed).toEqual(['6-1', '5-1', '4-1', '3-1', '2-1', 'local-2026-12-14']);
+  expect(list).toContain('<a href="local-2026-12-14/">Local run</a>');
+  expect(list).toContain("<td>Run on a developer's computer</td>");
 });
 
 test('publishing the same run again replaces its report', ({}, testInfo) => {
