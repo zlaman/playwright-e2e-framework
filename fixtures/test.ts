@@ -24,6 +24,7 @@ type Fixtures = {
   savedLogin: void;
   browserConsole: string[];
   logTestName: void;
+  alwaysDeleteCourse: boolean;
   zeroCourses: void;
 };
 
@@ -103,16 +104,20 @@ export const test = base.extend<Fixtures>({
     await context.close();
   },
 
+  // A setting, off by default. Tests that publish a course turn it on: test.use({ alwaysDeleteCourse: true })
+  alwaysDeleteCourse: [false, { option: true }],
+
   // Runs for every test (auto): starts it from an account with zero courses.
-  // With CLEANUP_AFTER_TEST=true it also deletes the test's course at the end.
+  // With CLEANUP_AFTER_TEST=true or alwaysDeleteCourse it also deletes the test's course at the end, even when the
+  // test failed or timed out. Has its own time limit, shared by both deletes, so it doesn't use up the test's time.
   zeroCourses: [
-    async ({ page }, use) => {
+    async ({ page, alwaysDeleteCourse }, use) => {
       await deleteAllCourses(page);
       await use();
-      if (env.cleanupAfterTest) {
+      if (env.cleanupAfterTest || alwaysDeleteCourse) {
         await deleteAllCourses(page);
       }
     },
-    { auto: true },
+    { auto: true, timeout: 120_000 },
   ],
 });

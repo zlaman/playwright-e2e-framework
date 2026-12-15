@@ -20,6 +20,7 @@ export class CourseEditorPage {
   readonly publishNowMenuItem: Locator;
   readonly editor: FrameLocator;
   readonly curriculum: Locator;
+  readonly lessonLinks: Locator;
   readonly reorderHandles: Locator;
   readonly addChapterButton: Locator;
   readonly addLessonButtons: Locator;
@@ -50,6 +51,8 @@ export class CourseEditorPage {
 
     this.editor = page.getByTestId('canvas-course-iframe').contentFrame();
     this.curriculum = this.editor.getByRole('navigation', { name: 'Curriculum' });
+    // One per lesson, in curriculum order
+    this.lessonLinks = this.curriculum.getByRole('link');
     // One per chapter and lesson, in curriculum order: "Reorder chapter: <name>", "Reorder lesson: <name>"
     this.reorderHandles = this.curriculum.getByTestId('course-tree-drag-handle');
     this.addChapterButton = this.editor.getByTestId('add-chapter-button');

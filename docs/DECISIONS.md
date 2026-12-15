@@ -28,8 +28,12 @@ Format: **Decision** – why – alternatives considered.
   its errors as red messages that vanish within seconds and never reach the console, so a small read-only script in
   each page adds them (`RED MESSAGE: ...`). They don't fail the test; they help explain a failure. The report is public,
   so the log hides the email and password and cuts URL parameters.
-- **Structural assertions for AI output.** The generated text differs on every run, so tests check its shape (title,
-  chapter count, lessons not empty), not its words. Quality of the content is a separate concern (optional LLM evals).
+- **UI tests check the app, not the AI's answer.** The generated text differs on every run, so tests check its shape
+  (title, at least one chapter with a lesson, no empty names) and that the created course matches the preview, never
+  its words. Whether the text is good is a job for LLM evals. We first checked that a pasted curriculum came back
+  unchanged (T3), but in 2 of 10 builds the AI split a lesson or added some, so that test would have failed at random
+  while the app worked. One comparison stays: after "Rebuild curriculum" the outline must differ from the first one
+  (T4), because that is what a user expects from the button; it doesn't judge the text.
 - **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
   report and trace show "Clicking 'Build curriculum' button" with the Playwright actions nested inside, and the
   terminal prints the same line, parameter values included, so a running test can be followed locally and in the
@@ -106,8 +110,9 @@ Format: **Decision** – why – alternatives considered.
   also deletes each test's course at the end of the test, leaving the account empty after the run.
 - **Never enroll, and always delete a published course at the end of its test.** A published course is public and
   free to enroll in by default, and a course with enrollments can't be deleted. One stranger's enrollment would lock
-  the account's only course slot. So the publish test always deletes its course in the fixture teardown, which runs
-  even when a step fails or times out, and even with `CLEANUP_AFTER_TEST=false`. "Access" is checked through the
+  the account's only course slot. So the publish test always deletes its course in the fixture teardown
+  (`test.use({ alwaysDeleteCourse: true })`), which runs even when a step fails or times out, and even with
+  `CLEANUP_AFTER_TEST=false`. "Access" is checked through the
   public page and the admin preview, not by enrolling.
 - **Never archive a course in tests.** An archived course is hidden from the course list (there is no "Archived"
   filter) and, from what we saw, still counts toward the limit, so cleanup could not find it.
@@ -118,6 +123,16 @@ Format: **Decision** – why – alternatives considered.
   "flaky", not "passed", and `--fail-on-flaky-tests` fails the build, so nothing is hidden. The retry exists to
   record a trace (`on-first-retry`; `retain-on-failure` locally). _Alternative:_ no retries at all – no trace of the
   failure, and network noise on a live site we don't control would fail runs.
+- **Time limits: 60 s per test, 20 s per AI build, 15 s per other action, 30 s per page load.** A normal AI build
+  takes 5-6 s, and two builds (T4) still fit in one test. By default Playwright has no limit per action, so one stuck
+  step used up the whole test's time (3 minutes in one run, when AI tests still had 180 s). Now it fails within
+  seconds and names the step. The course cleanup has its own 120 s, shared by the deletes before and after the test,
+  so it doesn't use up the test's time.
+- **Wait until the course creator's code runs before using it.** The server sends the form ready-made, so it shows a
+  moment before its buttons work, and a click made then is lost (seen once in T4; with the page's scripts slowed down
+  by 2 s, it happened every time). The page object waits for `next-route-announcer`, an element that Next.js adds once
+  the code runs. _Alternatives:_ click again until something happens – could start two AI builds; wait for the `load`
+  event – depends on third-party scripts (see below).
 - **Handling a flaky test:** find the cause in the trace → reproduce with `--repeat-each=20` → fix. If it can't be
   fixed now, quarantine with `test.fixme()` and a reason, so it stays visible as skipped.
 - **Let third-party traffic run; don't block it.** The admin keeps calling analytics, tracking and chat services
@@ -167,8 +182,7 @@ Format: **Decision** – why – alternatives considered.
   would call it after each release; we don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
   discovery (`playwright test --list`), unit tests for our scripts and the Docker build. Each is a separate required
-  status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only. Test discovery
-  uses `--pass-with-no-tests` until the first test exists (Playwright fails when it finds none).
+  status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
 - **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
   built and reviewed. `main` is protected by a ruleset: PR required, no force pushes or deletion, linear history,
@@ -267,10 +281,16 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   make it advisory again.
   Model: Claude Opus with high effort, set in `review.yml`, because finding subtle bugs matters more than speed with
   this few PRs. It uses more of the subscription's limit; if that gets in the way, lower the effort or switch to Sonnet.
+- **`/review-changes`: the same review before a PR.** A skill that checks local changes against `REVIEW.md`, so problems
+  are found before the PR's own AI review. It runs in a subagent, which sees the code but not the conversation that
+  wrote it, so it judges the code with fresh eyes. Read only, and started only by hand. The
+  findings are numbered, and a person chooses which ones get fixed.
+  Opus with high effort, like the PR review, to catch subtle bugs. To save tokens it reads only `REVIEW.md` and
+  `CLAUDE.md` as background, not the longer docs.
 - **Skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and suggests the
   next step).
 - **Optional LLM evals (Promptfoo).** Tests save each generated course as JSON; a non-blocking step scores it for
-  topic match, duplicates, language and structure.
+  topic match, duplicates, language, structure and whether a pasted curriculum is kept.
 - **Open about AI use.** Built with Claude Code as a pair programmer; every line reviewed and explainable.
 
 ## Challenges
