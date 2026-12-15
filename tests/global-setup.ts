@@ -30,7 +30,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       await page.context().storageState({ path: authFile });
     } catch (error) {
       // Nothing is recorded here, so say which page the login stopped on, e.g. a bot check instead of the sign-in form
-      const title = await page.title().catch(() => 'unknown');
+      // Not page.title(): it has no time limit, so a busy page would block this error
+      const titleElement = page.locator('head > title');
+      const title = await titleElement.textContent({ timeout: 5_000 }).catch(() => 'unknown');
       const stoppedAt = `Login stopped on the page "${title}": ${page.url()}`;
       // When a fill fails, Playwright's error repeats the typed value ("Call log: - fill("<value>")").
       // The terminal and CI log are public, so hide the email, password and URL parameters before the error is printed.

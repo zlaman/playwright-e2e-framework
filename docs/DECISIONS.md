@@ -272,7 +272,9 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **Login is never recorded.** Login runs in `globalSetup`, outside any test: no trace, video, screenshot or report
   step. The saved login file is deleted after logout. A failed fill would repeat the typed value in Playwright's
   error (`Call log: - fill("<value>")`), so the login hides the email and password in any error before it is
-  printed (checked by forcing the password fill to fail). Never run CI with `DEBUG=pw:api`: it can print the same details.
+  printed, and cuts everything after `?` or `#` in addresses, which can hold tokens (checked by forcing failures). As
+  nothing is recorded, the error names the page the login stopped on, e.g. a bot check. Never run CI with
+  `DEBUG=pw:api`: it can print the same details.
 - **Traces are redacted, and the redaction is tested.** After the run, the email, password and cookie/authorization
   header values are replaced with `***` in every trace. Before publishing, a check unpacks the whole report and
   searches for the secret values and the real session cookie; if any is found, publishing stops.
