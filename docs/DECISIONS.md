@@ -128,10 +128,10 @@ Format: **Decision** – why – alternatives considered.
   step used up the whole test's time (3 minutes in one run, when AI tests still had 180 s). Now it fails within
   seconds and names the step. The course cleanup has its own 120 s, shared by the deletes before and after the test,
   so it doesn't use up the test's time.
-- **No time limit for the whole run in Playwright; the CI job allows 2 hours.** A job stopped by GitHub skips the logout, so
-  its limit is above the worst case: every test failing slowly, twice (about 85 minutes). A normal run takes a few
-  minutes. _Alternative:_ Playwright's `globalTimeout` – rejected: when it is reached, Playwright 1.66 skips
-  `globalTeardown`, so there is no logout (checked with a small test project).
+- **No time limit for the whole run in Playwright; the CI job allows 2 hours.** A job stopped by GitHub skips the
+  logout, so its limit is above the worst case: every test failing slowly, twice (about 85 minutes). A normal run
+  takes a few minutes. _Alternative:_ Playwright's `globalTimeout` – rejected: when it is reached, Playwright 1.66
+  skips `globalTeardown`, so there is no logout (checked with a small test project).
 - **Wait until the course creator's code runs before using it.** The server sends the form ready-made, so it shows a
   moment before its buttons work, and a click made then is lost (seen once in T4; with the page's scripts slowed down
   by 2 s, it happened every time). The page object waits for `next-route-announcer`, an element that Next.js adds once
@@ -180,11 +180,12 @@ Format: **Decision** – why – alternatives considered.
 
 ## CI
 
-- **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment`, `workers` and `shards` inputs (`shards`
-  comes with the report jobs; the only environment so far is `personal`: our own
-  free school on the live Thinkific site, not a company's production or staging). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many PRs a day, and each run
-  uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the product's deploy pipeline
-  would call it after each release; we don't own Thinkific's deploys.
+- **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment`, `workers` and `shards` inputs
+  (`shards` comes with the report jobs; the only environment so far is `personal`: our own free school on the live
+  Thinkific site, not a company's production or staging). A nightly `schedule` is planned, commented out at first. No
+  e2e runs on push/PR: a test repo can have many PRs a day, and each run uses AI credits on a live site. _Not used:_
+  `repository_dispatch` – in a real setup the product's deploy pipeline would call it after each release; we don't own
+  Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
   discovery (`playwright test --list`), unit tests for our scripts and the Docker build. Each is a separate required
   status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
@@ -194,10 +195,11 @@ Format: **Decision** – why – alternatives considered.
   squash merges only (the PR title becomes the Conventional Commit on `main`).
 - **Running e2e tests on PR code:** the manual run's branch selector runs that branch's code. Works for branches in
   this repo (see Security for forks).
-- **The pipeline doesn't limit parallel runs or workers; the test account does.** Today we start one run at a time with 1
-  worker, by choice, because two runs on one account would delete each other's course and log each other out. With more
-  accounts, the workflow only has to pass them to the tests (each worker needs its own, see "Parallel runs and sharding"). _Alternative:_ a `concurrency` group that queues the runs – protects
-  against starting two by mistake, but builds today's account limit into the pipeline.
+- **The pipeline doesn't limit parallel runs or workers; the test account does.** Today we start one run at a time
+  with 1 worker, by choice, because two runs on one account would delete each other's course and log each other out.
+  With more accounts, the workflow only has to pass them to the tests (each worker needs its own, see "Parallel runs
+  and sharding"). _Alternative:_ a `concurrency` group that queues the runs – protects against starting two by
+  mistake, but builds today's account limit into the pipeline.
 - **`docker run` in a step, not the job's `container:` setting.** The workflow can check first that the image exists and
   say what to do if not, and the same command works on any machine with Docker. _Alternative:_ `container:` – shorter,
   but a missing image fails with Docker's own error before any step runs.
