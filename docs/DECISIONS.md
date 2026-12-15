@@ -332,9 +332,12 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   `env:`, never directly into `run:` (script injection); `npm ci` from the lockfile with dependency review.
 - **Repo settings.** Ruleset on `main` (see CI), secret scanning with push protection, Dependabot alerts and
   security updates, private vulnerability reporting, Actions read-only by default, PRs from collaborators only.
-- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that changes
-  its own workflow file: the action requires `review.yml` to match `main`, so a PR can't rewrite the reviewer's
-  instructions. Such PRs need extra care from a human reviewer.
+- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that
+  changes its own workflow file: the action requires `review.yml` to match `main`, so a PR can't change the reviewer's
+  prompt, model or tools. Such PRs need extra care from a human reviewer. _Limit:_ the rules in `REVIEW.md` and
+  `CLAUDE.md` are read from the PR itself, so a PR could weaken them for its own review. We accept this: only people
+  with write access get a review, the change is visible in the diff, and the AI review never blocks or approves a
+  merge. With more contributors, read both files from `main`.
 - **Test account.** A real setup would use a dedicated test account with the minimum role; here it is the account
   Thinkific provided. When the project ends: change the password, revoke tokens, delete secrets or archive the repo.
 
