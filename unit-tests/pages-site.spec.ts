@@ -38,6 +38,17 @@ test('keeps the 5 newest runs, sorted by number', ({}, testInfo) => {
   expect(readSiteFile(folder, 'index.html')).toContain('url=runs/11-1/"');
 });
 
+test('names the runs as GitHub does, with the attempt only for a re-run', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+
+  publish(folder, '4-1');
+  publish(folder, '4-2');
+
+  const list = readSiteFile(folder, 'runs/index.html');
+  expect(list).toContain('<a href="4-1/">Run #4</a>');
+  expect(list).toContain('<a href="4-2/">Run #4, attempt 2</a>');
+});
+
 test('publishing the same run again replaces its report', ({}, testInfo) => {
   const folder = testInfo.outputDir;
 

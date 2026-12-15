@@ -47,6 +47,12 @@ function readRuns(runsFolder: string): Run[] {
     .sort((a, b) => b.name.localeCompare(a.name, 'en', { numeric: true }));
 }
 
+// "4-1" → "Run #4", "4-2" → "Run #4, attempt 2" (the same run started again with "Re-run jobs")
+function runTitle(run: Run): string {
+  const [number, attempt] = run.name.split('-');
+  return attempt === '1' ? `Run #${number}` : `Run #${number}, attempt ${attempt}`;
+}
+
 function redirectPage(latestRun: Run): string {
   return `<!doctype html>
 <meta charset="utf-8">
@@ -59,7 +65,7 @@ function redirectPage(latestRun: Run): string {
 function runsPage(runs: Run[]): string {
   const rows = runs.map(
     (run) => `<tr>
-  <td><a href="${run.name}/">Report ${run.name}</a></td>
+  <td><a href="${run.name}/">${runTitle(run)}</a></td>
   <td>${run.date}</td>
   <td>${run.suite}</td>
   <td>${run.tag}</td>
