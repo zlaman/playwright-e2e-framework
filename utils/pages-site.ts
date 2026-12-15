@@ -27,11 +27,14 @@ export function addRunToSite(siteFolder: string, reportFolder: string, run: Run)
   cpSync(reportFolder, runFolder, { recursive: true });
   writeFileSync(join(runFolder, 'run.json'), JSON.stringify(run));
 
+  // Keeps the last runs on GitHub, and the last local run however old it is
   const runs = readRuns(runsFolder);
-  for (const oldRun of runs.slice(runsToKeep)) {
+  const lastGitHubRuns = runs.filter((run) => run.url !== '').slice(0, runsToKeep);
+  const lastLocalRun = runs.find((run) => run.url === '');
+  const keptRuns = runs.filter((run) => lastGitHubRuns.includes(run) || run === lastLocalRun);
+  for (const oldRun of runs.filter((run) => !keptRuns.includes(run))) {
     rmSync(join(runsFolder, oldRun.name), { recursive: true });
   }
-  const keptRuns = runs.slice(0, runsToKeep);
   writeFileSync(join(runsFolder, 'index.html'), runsPage(keptRuns));
   writeFileSync(join(siteFolder, 'index.html'), redirectPage(keptRuns[0]));
   // Tells GitHub to serve the files as they are, without building them with Jekyll
@@ -90,7 +93,7 @@ function runsPage(runs: Run[]): string {
   th, td { padding: 0.5rem 1rem; border-bottom: 1px solid #ccc; text-align: left; }
 </style>
 <h1>E2E test reports</h1>
-<p>The last ${runsToKeep} runs, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
+<p>The last ${runsToKeep} runs on GitHub and the last local run, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
 <table>
 <tr><th>Report</th><th>Date (UTC)</th><th>Suite</th><th>Image tag</th><th>Result</th><th>Details</th></tr>
 ${rows.join('\n')}

@@ -271,7 +271,8 @@ Format: **Decision** – why – alternatives considered.
   their report online; only this job waits, not the tests. Each run's Summary page links to everything.
 - **A report of a local run on Pages.** Cloudflare's bot check blocks the login from GitHub's machines, so the CI
   reports show only the blocked login. To show real results, one full run from our own network is published too, with
-  the same cleaning and check, and marked "Local run" in the list.
+  the same cleaning and check, and marked "Local run" in the list. The last local run always stays; it doesn't count
+  toward the 5 runs.
 - **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
   images and Pages are free. The limits that matter here:
   - Pages site: at most 1 GB. A report with three failed tests measured 102 MB (three traces of 20-42 MB), so 5

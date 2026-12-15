@@ -4,6 +4,13 @@ import { hideSecrets } from '../utils/hide-secrets';
 import { log } from '../utils/log';
 import { step } from '../utils/step';
 
+// The parts of the API's answers that we use. Each call fills only its own part.
+type ApiData = {
+  courses: { edges: { node: { id: string } }[] };
+  deleteCourse: { userErrors: { message: string }[] | null };
+};
+type ApiAnswer = { data?: ApiData | null; errors?: { message: string }[] };
+
 // Thinkific's own API, the one its pages use. It is internal and can change without notice, so only the cleanup uses it,
 // because it is much faster than the UI. Tests check the app through the UI (see docs/DECISIONS.md).
 export class CoursesApi {
@@ -16,11 +23,9 @@ export class CoursesApi {
   // Needs no open page, so it can run before the test opens one
   async deleteAllCourses(): Promise<void> {
     await step('Deleting all courses through the API', async () => {
-      const answer = await this.send('CourseIds', 'query CourseIds { courses(filter: { isArchived: false }) { edges { node { id } } } }');
-      // The ids in the answer, e.g. {"node":{"id":"Q291cnNlLTM2MTM5NTA="}}
-      const courseIds = [...answer.matchAll(/"id":"([^"]+)"/g)].map((match) => match[1]);
-      for (const courseId of courseIds) {
-        await this.deleteCourse(courseId);
+      const data = await this.send('CourseIds', 'query CourseIds { courses(filter: { isArchived: false }) { edges { node { id } } } }');
+      for (const course of data.courses.edges) {
+        await this.deleteCourse(course.node.id);
       }
     });
   }
@@ -28,20 +33,21 @@ export class CoursesApi {
   // Sends what the "Delete course" button sends. The app refuses when the course has enrollments.
   private async deleteCourse(courseId: string): Promise<void> {
     await step(`Deleting course '${courseId}'`, async () => {
-      const answer = await this.send(
+      const data = await this.send(
         'DeleteCourse',
         'mutation DeleteCourse($id: ID!) { deleteCourse(input: { id: $id }) { userErrors { message } } }',
         { id: courseId },
       );
-      if (!answer.includes('"userErrors":null')) {
-        throw new Error(`Thinkific did not delete course '${courseId}': ${hideSecrets(answer.slice(0, 300))}`);
+      const { userErrors } = data.deleteCourse;
+      if (userErrors && userErrors.length > 0) {
+        throw new Error(`Thinkific did not delete course '${courseId}': ${hideSecrets(JSON.stringify(userErrors))}`);
       }
     });
   }
 
   // Uses the cookies of the logged-in user. Node's `fetch` on purpose, not Playwright's `page.request`: when that one
   // times out, its error prints all headers, so the login cookies would end up in the public log and report.
-  private async send(operationName: string, query: string, variables = {}): Promise<string> {
+  private async send(operationName: string, query: string, variables = {}): Promise<ApiData> {
     const url = new URL('/api/graphql', env.baseUrl).href;
     const cookies = await this.context.cookies(url);
     const start = Date.now();
@@ -60,11 +66,14 @@ export class CoursesApi {
       throw error;
     });
     logCall(String(response.status));
-    const answer = await response.text();
-    // GraphQL answers 200 also when it refuses, so check the content too
-    if (!response.ok || !answer.startsWith('{"data":')) {
-      throw new Error(`Thinkific's API answered ${response.status}: ${hideSecrets(answer.slice(0, 300))}`);
+    const text = await response.text();
+    // Not JSON: an error page, e.g. a bot check
+    const answer: ApiAnswer = text.startsWith('{') ? JSON.parse(text) : {};
+    // GraphQL answers 200 also when something went wrong, so check the content too
+    if (!response.ok || !answer.data || answer.errors) {
+      // Hide first, then cut: half an email would not be recognized
+      throw new Error(`Thinkific's API answered ${response.status}: ${hideSecrets(text).slice(0, 300)}`);
     }
-    return answer;
+    return answer.data;
   }
 }
