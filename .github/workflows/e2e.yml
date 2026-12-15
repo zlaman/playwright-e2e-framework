@@ -3,7 +3,8 @@
 # "Use workflow from" decides only which version of this file runs, not which tests: keep it on main.
 # Runs can go at the same time, each with several workers, but every worker needs its own test account. With one account:
 # start one run at a time, with 1 worker.
-# Nothing is uploaded yet: the report and traces can hold cookies, and anyone can download artifacts of a public repo.
+# Anyone can download the report (public repo), and traces record cookies. So the tests run in a container, the secrets are
+# hidden and checked inside it, and only a clean report is copied out.
 name: E2E tests
 
 on:
@@ -41,9 +42,12 @@ jobs:
     timeout-minutes: 120
     # Holds the secrets USER_EMAIL and USER_PASSWORD and the variable BASE_URL
     environment: ${{ inputs.environment }}
+    outputs:
+      report: ${{ steps.report.outcome }}
     env:
       TAG: ${{ inputs.tag }}
       REPOSITORY: ${{ github.repository }}
+      CONTAINER: e2e-${{ github.run_id }}
     steps:
       - name: Get the image
         run: |
@@ -57,14 +61,101 @@ jobs:
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       # `-e NAME` without a value passes the variable on from `env:`, so no secret is in the command line.
       # --init: stops leftover browser processes. --ipc=host: Chromium needs more shared memory than Docker's default.
-      - name: Run the tests
+      # `sleep` keeps the container running, so the next steps can work in it.
+      - name: Start the container
         env:
           BASE_URL: ${{ vars.BASE_URL }}
           USER_EMAIL: ${{ secrets.USER_EMAIL }}
           USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
           WORKERS: ${{ inputs.workers }}
-          NPM_SCRIPT: ${{ inputs.suite == 'smoke' && 'test:smoke' || 'test' }}
         run: |
-          docker run --rm --init --ipc=host \
+          docker run --detach --rm --init --ipc=host --name "$CONTAINER" \
             -e BASE_URL -e USER_EMAIL -e USER_PASSWORD -e WORKERS \
-            "$IMAGE" npm run "$NPM_SCRIPT"
+            "$IMAGE" sleep infinity
+      - name: Run the tests
+        id: tests
+        env:
+          NPM_SCRIPT: ${{ inputs.suite == 'smoke' && 'test:smoke' || 'test' }}
+        run: docker exec "$CONTAINER" npm run "$NPM_SCRIPT"
+      # Also when tests failed, but not after a cancelled run: it skips the logout, so its cookies still work.
+      # Stops at the first failing command, so a report that still holds a secret is never copied out.
+      - name: Hide the secrets, check the report and copy it out
+        id: report
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: |
+          docker exec "$CONTAINER" npm run report:hide-secrets
+          docker exec "$CONTAINER" npm run report:check
+          docker cp "$CONTAINER:/app/playwright-report" playwright-report
+      - name: Upload the report
+        id: upload
+        if: ${{ !cancelled() && steps.report.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report
+      - name: Link the report in the run summary
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        env:
+          REPORT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          echo "[Download the report]($REPORT_URL), unzip it and open it with \`npx playwright show-report <folder>\`." \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the container
+        if: always()
+        run: docker rm --force "$CONTAINER"
+
+  # Adds the report to the GitHub Pages site, also when tests failed. Only for the code on main: reports of pull requests
+  # stay in the run's artifacts.
+  publish:
+    name: Publish to GitHub Pages
+    needs: test
+    if: ${{ !cancelled() && needs.test.outputs.report == 'success' && inputs.tag == 'main' }}
+    runs-on: ubuntu-26.04-arm
+    # The only job that may write to the repository
+    permissions:
+      contents: write
+    # One publish at a time: each one replaces the whole branch
+    concurrency:
+      group: publish-pages
+    env:
+      RUN_NAME: ${{ github.run_number }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: playwright-report
+          path: playwright-report
+      - name: Add the report to the site
+        env:
+          SUITE: ${{ inputs.suite }}
+          TAG: ${{ inputs.tag }}
+          RESULT: ${{ needs.test.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          npx tsx scripts/build-pages-site.ts \
+            --name "$RUN_NAME" --suite "$SUITE" --tag "$TAG" --result "$RESULT" --url "$RUN_URL"
+      # A new branch without history replaces the old one, so deleted reports don't stay in the repository
+      - name: Push the site
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan new-site
+          git add --all
+          git commit --quiet --message "Report $RUN_NAME"
+          git push --force origin new-site:gh-pages
+      - name: Link the site in the run summary
+        env:
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          echo "[Open the report]($SITE/runs/$RUN_NAME/) (online after about a minute), or [all reports]($SITE/runs/)." \
+            >> "$GITHUB_STEP_SUMMARY"

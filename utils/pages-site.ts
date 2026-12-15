@@ -1,0 +1,87 @@
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// The GitHub Pages site with the reports of the last runs:
+//   index.html             opens the latest report
+//   runs/index.html        lists the runs
+//   runs/<name>/           one report, plus run.json with the details shown in the list
+
+// A report with failed tests is about 100 MB and a Pages site may have 1 GB (see docs/DECISIONS.md)
+const runsToKeep = 5;
+
+export type Run = {
+  name: string; // <run number>-<attempt>, e.g. "12-1"
+  date: string;
+  suite: string;
+  tag: string;
+  result: string;
+  url: string; // the run on GitHub Actions
+};
+
+// Adds the report to the site, deletes the oldest runs and rebuilds both index pages
+export function addRunToSite(siteFolder: string, reportFolder: string, run: Run): void {
+  const runsFolder = join(siteFolder, 'runs');
+  const runFolder = join(runsFolder, run.name);
+  // Publishing the same run again replaces its report
+  rmSync(runFolder, { recursive: true, force: true });
+  cpSync(reportFolder, runFolder, { recursive: true });
+  writeFileSync(join(runFolder, 'run.json'), JSON.stringify(run));
+
+  const runs = readRuns(runsFolder);
+  for (const oldRun of runs.slice(runsToKeep)) {
+    rmSync(join(runsFolder, oldRun.name), { recursive: true });
+  }
+  const keptRuns = runs.slice(0, runsToKeep);
+  writeFileSync(join(runsFolder, 'index.html'), runsPage(keptRuns));
+  writeFileSync(join(siteFolder, 'index.html'), redirectPage(keptRuns[0]));
+  // Tells GitHub to serve the files as they are, without building them with Jekyll
+  writeFileSync(join(siteFolder, '.nojekyll'), '');
+}
+
+// Newest first. `numeric` sorts 10-1 after 9-1, not before it.
+function readRuns(runsFolder: string): Run[] {
+  return readdirSync(runsFolder)
+    .map((name) => join(runsFolder, name, 'run.json'))
+    .filter((file) => existsSync(file))
+    .map((file) => JSON.parse(readFileSync(file, 'utf8')) as Run)
+    .sort((a, b) => b.name.localeCompare(a.name, 'en', { numeric: true }));
+}
+
+function redirectPage(latestRun: Run): string {
+  return `<!doctype html>
+<meta charset="utf-8">
+<title>Latest test report</title>
+<meta http-equiv="refresh" content="0; url=runs/${latestRun.name}/">
+<a href="runs/${latestRun.name}/">Latest test report</a>
+`;
+}
+
+function runsPage(runs: Run[]): string {
+  const rows = runs.map(
+    (run) => `<tr>
+  <td><a href="${run.name}/">Report ${run.name}</a></td>
+  <td>${run.date}</td>
+  <td>${run.suite}</td>
+  <td>${run.tag}</td>
+  <td>${run.result}</td>
+  <td><a href="${run.url}">Run on GitHub</a></td>
+</tr>`,
+  );
+  return `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>E2E test reports</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; }
+  th, td { padding: 0.5rem 1rem; border-bottom: 1px solid #ccc; text-align: left; }
+</style>
+<h1>E2E test reports</h1>
+<p>The last ${runsToKeep} runs, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
+<table>
+<tr><th>Report</th><th>Date (UTC)</th><th>Suite</th><th>Image tag</th><th>Result</th><th>Details</th></tr>
+${rows.join('\n')}
+</table>
+</html>
+`;
+}

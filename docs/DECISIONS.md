@@ -175,17 +175,18 @@ Format: **Decision** – why – alternatives considered.
   UI tests mostly wait, so workers can exceed the CPU count; the likely limit is Thinkific (AI rate limits), not the
   runner. Add shards only when one machine is at its best worker count and the suite is still slower than ~10
   minutes.
-- **Shard-ready pipeline, 1 shard by default.** Blob reports and a merge job always run, so turning on shards later
-  is a config change. Until there is an account pool, the run uses 1 shard.
+- **No shards yet.** With one account only one shard could run, so the pipeline would have a merge job and a field that
+  nobody can use. Shards also pass raw results between jobs as artifacts, which are public here, with the login cookies
+  still in the traces: each shard would have to hide the secrets before its upload. To add them once there is an account
+  pool: a `shards` input, blob reports, hiding in each shard, and a job that merges the reports.
 
 ## CI
 
-- **E2E tests run only on request.** `workflow_dispatch` with `tag`, `suite`, `environment`, `workers` and `shards`
-  inputs (`shards` comes with the report jobs; the only environment so far is `personal`: our own free school on the live
-  Thinkific site, not a company's production or staging). A nightly `schedule` is planned, commented out at first. No
-  e2e runs on push/PR: a test repo can have many PRs a day, and each run uses AI credits on a live site. _Not used:_
-  `repository_dispatch` – in a real setup the product's deploy pipeline would call it after each release; we don't own
-  Thinkific's deploys.
+- **E2E tests run only on request.** `workflow_dispatch` with `tag`, `suite`, `environment` and `workers` inputs (the
+  only environment so far is `personal`: our own free school on the live Thinkific site, not a company's production or
+  staging). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many
+  PRs a day, and each run uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the
+  product's deploy pipeline would call it after each release; we don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
   discovery (`playwright test --list`), unit tests for our scripts and the Docker build. Each is a separate required
   status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
@@ -241,13 +242,15 @@ Format: **Decision** – why – alternatives considered.
   image. TypeScript is held below 6.1 until typescript-eslint supports TypeScript 7. It doesn't update the
   `NODE_VERSION` and `PLAYWRIGHT_VERSION` build arguments in the Dockerfile: those are changed by hand. A Playwright
   bump from Dependabot fails the image build until `PLAYWRIGHT_VERSION` matches, which is the reminder.
-- **One e2e workflow with three jobs:** `test` (shards) → `merge-report` (HTML report, redaction, secret check, zip
-  artifact, run summary) → `publish` (Pages). Only `publish` may write; it runs even when tests fail. _Alternative:_
-  a separate publish workflow (`workflow_run`) – two files to connect and the report fetched from another run.
-- **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history
-  for `main` runs: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5 runs,
-  and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in git
-  history; `concurrency` keeps publishes from overlapping. Each run's Summary page links to everything.
+- **One e2e workflow with two jobs:** `test` (tests, redaction, secret check, zip artifact, run summary) → `publish`
+  (Pages). Only `publish` may write; it runs even when tests fail. The tests, the redaction and the check run in one
+  container, and only a clean report is copied out of it. A cancelled run gives no report: it skips the logout, so its
+  cookies would still work. _Alternative:_ a separate publish workflow (`workflow_run`) – two files to connect and the
+  report fetched from another run.
+- **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history for
+  runs with the tag `main`: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5
+  runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in
+  git history; `concurrency` keeps publishes from overlapping. Each run's Summary page links to everything.
 - **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
   images and Pages are free. The limits that matter here:
   - Pages site: at most 1 GB. A report with three failed tests measured 102 MB (three traces of 20-42 MB), so 5
@@ -280,10 +283,11 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   gzip-compressed requests: in a real report the analytics tools sent the email that way, where a plain text search
   can't see it. Before publishing, a check unpacks the whole report, also the results packed inside `index.html`; if
   anything is left, it names the file and publishing stops. The check wants every cookie to be `***` instead of
-  searching for the real session cookie, because that one is already deleted after the logout. Unit tests with fake
-  data cover both scripts. _Limits:_ text inside screenshots and videos can't be hidden (the account's name is
-  visible), and one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip
-  files, `tsx` to run the TypeScript scripts.
+  searching for the real session cookie, because that one is already deleted after the logout. In Playwright 1.66.0 a
+  trace holds cookies only in its `.network` files (tested with a known cookie); repeat that test when upgrading
+  Playwright. Unit tests with fake data cover both scripts. _Limits:_ text inside screenshots and videos can't be
+  hidden (the account's name is visible), and one advertising request holds a hash of the email. _Tools:_ `fflate`
+  because Node can't read zip files, `tsx` to run the TypeScript scripts.
 - **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
   it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
 - **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are

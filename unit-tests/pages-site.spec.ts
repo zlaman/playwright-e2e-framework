@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { addRunToSite, type Run } from '../utils/pages-site';
+
+function publish(folder: string, name: string, reportText = `report ${name}`): void {
+  const report = join(folder, 'report');
+  mkdirSync(report, { recursive: true });
+  writeFileSync(join(report, 'index.html'), reportText);
+  const run: Run = { name, date: '2026-12-15 20:00', suite: 'smoke', tag: 'main', result: 'success', url: '#' };
+  addRunToSite(join(folder, 'site'), report, run);
+}
+
+function readSiteFile(folder: string, path: string): string {
+  return readFileSync(join(folder, 'site', path), 'utf8');
+}
+
+test('adds the first report, lists it and opens it from the start page', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+
+  publish(folder, '1-1');
+
+  expect(readSiteFile(folder, 'runs/1-1/index.html')).toBe('report 1-1');
+  expect(readSiteFile(folder, 'runs/index.html')).toContain('href="1-1/"');
+  expect(readSiteFile(folder, 'index.html')).toContain('url=runs/1-1/"');
+});
+
+test('keeps the 5 newest runs, sorted by number', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+
+  for (const name of ['7-1', '8-1', '9-1', '9-2', '10-1', '11-1']) {
+    publish(folder, name);
+  }
+
+  expect(existsSync(join(folder, 'site', 'runs', '7-1'))).toBe(false);
+  const listed = readSiteFile(folder, 'runs/index.html').match(/(?<=href=")[\d-]+(?=\/")/g);
+  expect(listed).toEqual(['11-1', '10-1', '9-2', '9-1', '8-1']);
+  expect(readSiteFile(folder, 'index.html')).toContain('url=runs/11-1/"');
+});
+
+test('publishing the same run again replaces its report', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+
+  publish(folder, '1-1', 'old');
+  publish(folder, '1-1', 'new');
+
+  expect(readSiteFile(folder, 'runs/1-1/index.html')).toBe('new');
+  expect(readdirSync(join(folder, 'site', 'runs')).sort()).toEqual(['1-1', 'index.html']);
+});
