@@ -245,13 +245,13 @@ Format: **Decision** – why – alternatives considered.
   artifact, run summary) → `publish` (Pages). Only `publish` may write; it runs even when tests fail. _Alternative:_
   a separate publish workflow (`workflow_run`) – two files to connect and the report fetched from another run.
 - **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history
-  for `main` runs: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 20 runs,
+  for `main` runs: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5 runs,
   and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in git
   history; `concurrency` keeps publishes from overlapping. Each run's Summary page links to everything.
 - **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
   images and Pages are free. The limits that matter here:
-  - Pages site: at most 1 GB. The last 20 runs with videos and traces must fit; measure a real report and keep fewer
-    runs if needed.
+  - Pages site: at most 1 GB. A report with three failed tests measured 102 MB (three traces of 20-42 MB), so 5
+    runs take about 0.5 GB. The first plan, 20 runs, would not fit.
   - Artifact storage: 500 MB on the Free plan. The docs don't say whether public repos count it; if they do, keep
     report artifacts about 14 days instead of 90 (Pages keeps the history).
   - Actions cache: 10 GB per repo, entries unused for 7 days are deleted. The Docker layer cache for two platforms
@@ -275,9 +275,15 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   printed, and cuts everything after `?` or `#` in addresses, which can hold tokens (checked by forcing failures). As
   nothing is recorded, the error names the page the login stopped on, e.g. a bot check. Never run CI with
   `DEBUG=pw:api`: it can print the same details.
-- **Traces are redacted, and the redaction is tested.** After the run, the email, password and cookie/authorization
-  header values are replaced with `***` in every trace. Before publishing, a check unpacks the whole report and
-  searches for the secret values and the real session cookie; if any is found, publishing stops.
+- **Traces are redacted, and the redaction is tested.** After the run, the email, password, cookies and authorization
+  headers are replaced with `***` in every trace, also in their URL form (`%40`), in upper or lower case, and inside
+  gzip-compressed requests: in a real report the analytics tools sent the email that way, where a plain text search
+  can't see it. Before publishing, a check unpacks the whole report, also the results packed inside `index.html`; if
+  anything is left, it names the file and publishing stops. The check wants every cookie to be `***` instead of
+  searching for the real session cookie, because that one is already deleted after the logout. Unit tests with fake
+  data cover both scripts. _Limits:_ text inside screenshots and videos can't be hidden (the account's name is
+  visible), and one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip
+  files, `tsx` to run the TypeScript scripts.
 - **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
   it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
 - **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are
