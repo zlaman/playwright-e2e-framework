@@ -8,15 +8,28 @@ Format: **Decision** – why – alternatives considered.
 ## Framework
 
 - **Playwright + TypeScript, Page Object Model.** Required by the task. Each page object wraps one screen, so a UI
-  change is fixed in one place. Locators live inside the page objects: that is the "selectors" layer.
-- **User-facing locators first** (`getByRole`, `getByLabel`, `getByTestId`). They survive layout changes and point
-  out accessibility problems. _Alternative:_ CSS/XPath – brittle when the markup changes.
+  change is fixed in one place. Locators live inside the page objects: that is the "selectors" layer. Dialogs are
+  separate classes, created only by the page method that opens them (enforced by ESLint), so a test can't use a
+  dialog that isn't open.
+- **The app's own test ids first, then user-facing locators.** Thinkific marks most controls with `data-qa`
+  (`testIdAttribute: 'data-qa'`, so `getByTestId()` finds them). They survive wording and language changes and are
+  made for tests by the app's team. Where there is none (the sign-in page, error messages), `getByRole` /
+  `getByLabel`. _Alternatives:_ role and name everywhere – also checks what users see and hear, but breaks on any
+  wording or language change (accessibility gets its own tests, e.g. T12); CSS/XPath – brittle when the markup
+  changes.
 - **No fixed sleeps.** Web-first assertions retry until the UI reaches the expected state. Only AI generation gets a
   longer, explicit timeout.
 - **Structural assertions for AI output.** The generated text differs on every run, so tests check its shape (title,
   chapter count, lessons not empty), not its words. Quality of the content is a separate concern (optional LLM evals).
-- **A small TypeScript subset.** Classes, `async`/`await`, simple types, one generic for fixtures. Strict mode on.
-  Readable over clever.
+- **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
+  report and trace show "Clicking 'Build curriculum' button" with the Playwright actions nested inside, and the
+  terminal prints the same line, parameter values included, so a running test can be followed locally and in the
+  live CI log. Each line starts with the worker (`[worker-0]`; `[global]` for login and logout), like a thread name
+  in a log4j line, so parallel runs stay readable. An automatic fixture logs each test's start and end (with its
+  status): the list reporter prints a test only when it ends. Secrets never go in a title (sign-in shows just "Signing in"). _Alternative:_ Playwright's default steps only
+  (`Click getByTestId(...)`) – precise but hard to read for a long journey; `DEBUG=pw:api` – too noisy.
+- **A small TypeScript subset.** Classes, `async`/`await`, simple types, two simple generics (fixtures and `step()`).
+  Strict mode on. Readable over clever.
 - **UI for the feature, and for setup and cleanup too.** AI course creation has no API and is what we test, so it is
   always driven through the UI. The plan was to use an API for cleanup and checks, but Thinkific's public APIs need
   an API Access Token, which requires a paid plan ("Grow" or above); the free plan has no API section at all. Even
@@ -61,11 +74,16 @@ Format: **Decision** – why – alternatives considered.
 - **Browser: full Chromium.** CI always headless; locally headed by default, `HEADLESS=true` to hide the window.
   Only full Chromium is installed (no separate headless shell), with `channel: 'chromium'` so headless runs use the
   real browser too: headless and headed behave the same.
+- **Full HD viewport (1920×1080), locally and in CI.** The page layout, screenshots and videos don't depend on the
+  machine. Videos are recorded at full HD too (default: scaled down to 800×450, text hard to read); only failed tests
+  keep them, so the size cost is small.
 
 ## Auth and test data
 
-- **Log in once with a setup project and reuse `storageState`.** Faster, and avoids hitting the login page in every
-  test. A `logout` teardown ends the session after the run (see Security).
+- **Log in once in `globalSetup` and reuse `storageState`.** Faster, and avoids hitting the login page in every
+  test. `globalTeardown` logs out after the run, even when tests failed (see Security). _Alternative:_ a setup
+  project (Playwright's recommended way) – rejected: the login would then be a test, and the HTML report lists every
+  step with the value typed, e.g. `Fill "<password>"`.
 - **Unique test data, tests independent of each other.** Names use a prefix + timestamp; no test depends on another
   or on run order, so tests can run in parallel.
 - **Each test starts from an account with zero courses.** The free plan allows one course at a time, and a leftover
@@ -206,7 +224,10 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   On top of that, the repo allows pull requests from collaborators only, so outsiders can't open them at all.
   _Alternatives:_ `pull_request_target` – gives secrets to fork code, a well-known trap; disabling forks – not
   possible on a public repo, and not needed.
-- **Login is never recorded.** The login setup runs with trace, video and screenshots off.
+- **Login is never recorded.** Login runs in `globalSetup`, outside any test: no trace, video, screenshot or report
+  step. The saved login file is deleted after logout. A failed fill would repeat the typed value in Playwright's
+  error (`Call log: - fill("<value>")`), so the login hides the email and password in any error before it is
+  printed (checked by forcing the password fill to fail). Never run CI with `DEBUG=pw:api`: it can print the same details.
 - **Traces are redacted, and the redaction is tested.** After the run, the email, password and cookie/authorization
   header values are replaced with `***` in every trace. Before publishing, a check unpacks the whole report and
   searches for the secret values and the real session cookie; if any is found, publishing stops.
@@ -247,6 +268,12 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 
 - **A pool of test accounts with `currently_used` flags**, to run with several workers and shards (see "Parallel
   runs and sharding"). Each account needs its own login state and its own logout at the end.
+
+- **Component classes for the app's UI library widgets.** Thinkific is built on its design system (Chalk), so its
+  selects, text fields and modals share one structure. A small class per widget that takes a root locator (like
+  HtmlElements blocks in Java + Selenium), e.g. `ChalkSelect`, would remove repeated code. Add one only when a
+  non-trivial widget is used in two or more places (likely: the Instructor select, the AG Grid course list); for now
+  Playwright's role and test-id locators cover every element the tests use.
 
 - **Clean up old images on `ghcr.io`.** Every commit adds three tags (`sha-<commit>`, `-amd64`, `-arm64`). Storage
   is free for public packages, but a scheduled job could delete `sha-` images older than a few weeks.

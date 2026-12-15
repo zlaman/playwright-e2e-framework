@@ -11,9 +11,10 @@ in [CLAUDE.md](CLAUDE.md) and the reasons behind them in [docs/DECISIONS.md](doc
 2. **Bugs and flaky tests.** A Playwright call without `await`; fixed sleeps (`waitForTimeout`, `setTimeout`) instead
    of web-first assertions; tests that depend on each other or on run order; non-unique test data; assertions on the
    exact text of AI-generated content instead of its structure.
-3. **Project conventions** from CLAUDE.md: locators only in page objects, `getByRole` / `getByLabel` / `getByTestId`
-   first, no XPath or layout-bound CSS chains; assertions in tests, not in page objects; `process.env` read only in
-   `config/env.ts`; the small TypeScript subset (no decorators, enums, complex generics or deep class hierarchies).
+3. **Project conventions** from CLAUDE.md: locators only in page objects, `getByTestId` (`data-qa`) where the element
+   has one, else `getByRole` / `getByLabel`; no XPath or layout-bound CSS chains; assertions in tests, not in page
+   objects; `process.env` read only in `config/env.ts`; the small TypeScript subset (no decorators, enums, complex
+   generics or deep class hierarchies).
 4. **Workflow security.** Third-party actions pinned to a full commit SHA; least-privilege `permissions`; event data
    and inputs passed through `env:`, never written directly into `run:`; no secrets for code from forks.
 5. **Readability.** Every line should be easy to explain. Point out code that is clever where it could be simple.

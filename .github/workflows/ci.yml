@@ -67,8 +67,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # TODO: remove --pass-with-no-tests when the first test is added
-      - run: npx playwright test --list --pass-with-no-tests
+      - run: npx playwright test --list
 
   dependency-review:
     name: Dependency review

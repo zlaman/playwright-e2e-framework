@@ -1,8 +1,12 @@
 import { defineConfig } from '@playwright/test';
 import { env } from './config/env';
+import { authFile } from './tests/global-setup';
 
 export default defineConfig({
   testDir: './tests',
+  // Log in once before all tests, log out after them (outside any test, so never recorded)
+  globalSetup: './tests/global-setup.ts',
+  globalTeardown: './tests/global-teardown.ts',
   fullyParallel: true,
   // In CI: a leftover test.only fails the run, and so does a test that passes only on retry
   forbidOnly: env.isCI,
@@ -12,11 +16,18 @@ export default defineConfig({
   reporter: env.isCI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list'], ['html']],
   use: {
     baseURL: env.baseUrl,
+    // Every test starts logged in, with the session saved by the global setup
+    storageState: authFile,
+    // getByTestId() finds the app's own test ids (data-qa="...")
+    testIdAttribute: 'data-qa',
     // Full Chromium, also when headless, so headless and headed runs behave the same
     channel: 'chromium',
     headless: env.isCI ? true : env.headless,
+    // Full HD, the same locally and in CI, so layouts (and screenshots) don't depend on the machine
+    viewport: { width: 1920, height: 1080 },
     trace: env.isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // Videos are scaled down to 800x450 by default; full HD keeps the text readable (kept only for failed tests)
+    video: { mode: 'retain-on-failure', size: { width: 1920, height: 1080 } },
   },
 });

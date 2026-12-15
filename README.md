@@ -116,6 +116,10 @@ In CI the same values come from GitHub Secrets and Variables.
 
 Any Playwright option can be added after `--`, e.g. `npm test -- --headed` or `npm test -- --repeat-each=10`.
 
+**VS Code (Playwright extension):** the extension logs in (global setup) only once per VS Code session, while every
+terminal or CI run logs out at its end, which ends all sessions of the account. If a test fails with "Not logged in",
+open Testing → Playwright → Setup → **Run global setup**, then run the test again.
+
 ## Project structure
 
 _Coming soon._
