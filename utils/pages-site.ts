@@ -11,7 +11,7 @@ const runsToKeep = 5;
 
 export type Run = {
   name: string; // <run number>-<attempt>, e.g. "12-1"
-  date: string;
+  date: string; // when it was published, e.g. "2026-12-15T20:00:00.000Z"
   suite: string;
   tag: string;
   result: string;
@@ -38,13 +38,13 @@ export function addRunToSite(siteFolder: string, reportFolder: string, run: Run)
   writeFileSync(join(siteFolder, '.nojekyll'), '');
 }
 
-// Newest first. `numeric` sorts 10-1 after 9-1, not before it.
+// Last published first, so a re-run of an old run counts as new
 function readRuns(runsFolder: string): Run[] {
   return readdirSync(runsFolder)
     .map((name) => join(runsFolder, name, 'run.json'))
     .filter((file) => existsSync(file))
     .map((file) => JSON.parse(readFileSync(file, 'utf8')) as Run)
-    .sort((a, b) => b.name.localeCompare(a.name, 'en', { numeric: true }));
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 // "4-1" → "Run #4", "4-2" → "Run #4, attempt 2" (the same run started again with "Re-run jobs")
@@ -66,7 +66,7 @@ function runsPage(runs: Run[]): string {
   const rows = runs.map(
     (run) => `<tr>
   <td><a href="${run.name}/">${runTitle(run)}</a></td>
-  <td>${run.date}</td>
+  <td>${run.date.slice(0, 16).replace('T', ' ')}</td>
   <td>${run.suite}</td>
   <td>${run.tag}</td>
   <td>${run.result}</td>

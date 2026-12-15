@@ -16,6 +16,5 @@ if (!values.name) {
   throw new Error('--name is missing, e.g. --name 12-1');
 }
 
-const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
-addRunToSite('site', 'playwright-report', { ...values, date });
+addRunToSite('site', 'playwright-report', { ...values, date: new Date().toISOString() });
 console.log(`Report ${values.name} added to the site.`);

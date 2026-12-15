@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { addRunToSite, type Run } from '../utils/pages-site';
 
-function publish(folder: string, name: string, reportText = `report ${name}`): void {
+function publish(folder: string, name: string, hour = 10, reportText = `report ${name}`): void {
   const report = join(folder, 'report');
   mkdirSync(report, { recursive: true });
   writeFileSync(join(report, 'index.html'), reportText);
-  const run: Run = { name, date: '2026-12-15 20:00', suite: 'smoke', tag: 'main', result: 'success', url: '#' };
+  const run: Run = { name, date: `2026-12-15T${hour}:00:00.000Z`, suite: 'smoke', tag: 'main', result: 'success', url: '#' };
   addRunToSite(join(folder, 'site'), report, run);
 }
 
@@ -22,20 +22,24 @@ test('adds the first report, lists it and opens it from the start page', ({}, te
 
   expect(readSiteFile(folder, 'runs/1-1/index.html')).toBe('report 1-1');
   expect(readSiteFile(folder, 'runs/index.html')).toContain('href="1-1/"');
+  expect(readSiteFile(folder, 'runs/index.html')).toContain('<td>2026-12-15 10:00</td>');
   expect(readSiteFile(folder, 'index.html')).toContain('url=runs/1-1/"');
 });
 
-test('keeps the 5 newest runs, sorted by number', ({}, testInfo) => {
+test('keeps the 5 runs published last, also a re-run of an old one', ({}, testInfo) => {
   const folder = testInfo.outputDir;
 
-  for (const name of ['7-1', '8-1', '9-1', '9-2', '10-1', '11-1']) {
-    publish(folder, name);
-  }
+  publish(folder, '7-1', 10);
+  publish(folder, '8-1', 11);
+  publish(folder, '9-1', 12);
+  publish(folder, '10-1', 13);
+  publish(folder, '11-1', 14);
+  publish(folder, '4-2', 15);
 
   expect(existsSync(join(folder, 'site', 'runs', '7-1'))).toBe(false);
   const listed = readSiteFile(folder, 'runs/index.html').match(/(?<=href=")[\d-]+(?=\/")/g);
-  expect(listed).toEqual(['11-1', '10-1', '9-2', '9-1', '8-1']);
-  expect(readSiteFile(folder, 'index.html')).toContain('url=runs/11-1/"');
+  expect(listed).toEqual(['4-2', '11-1', '10-1', '9-1', '8-1']);
+  expect(readSiteFile(folder, 'index.html')).toContain('url=runs/4-2/"');
 });
 
 test('names the runs as GitHub does, with the attempt only for a re-run', ({}, testInfo) => {
@@ -52,8 +56,8 @@ test('names the runs as GitHub does, with the attempt only for a re-run', ({}, t
 test('publishing the same run again replaces its report', ({}, testInfo) => {
   const folder = testInfo.outputDir;
 
-  publish(folder, '1-1', 'old');
-  publish(folder, '1-1', 'new');
+  publish(folder, '1-1', 10, 'old');
+  publish(folder, '1-1', 11, 'new');
 
   expect(readSiteFile(folder, 'runs/1-1/index.html')).toBe('new');
   expect(readdirSync(join(folder, 'site', 'runs')).sort()).toEqual(['1-1', 'index.html']);
