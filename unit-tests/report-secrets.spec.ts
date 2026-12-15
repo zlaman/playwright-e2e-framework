@@ -40,6 +40,33 @@ test('hides the email and password as written in URLs', ({}, testInfo) => {
   expect(readTraceFile(folder, 'body.txt').toString()).toBe('email=***&password=***');
 });
 
+test('hides the email in upper or lower case', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  writeReport(folder, { 'body.txt': strToU8('JANE+TEST@EXAMPLE.COM, Jane%2btest%40example.com') });
+
+  hideSecretsInTraces(folder, login);
+
+  expect(readTraceFile(folder, 'body.txt').toString()).toBe('***, ***');
+});
+
+test('finds and hides a password with special characters, also inside JSON', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  const specialLogin = { email: login.email, password: 'Pä"ss\\wörd' };
+  writeReport(folder, {
+    'page.html': strToU8(specialLogin.password),
+    'body.json': strToU8(JSON.stringify({ password: specialLogin.password })),
+  });
+  expect(findSecretsInReport(folder, specialLogin)).toEqual([
+    'data/trace.zip > page.html: password',
+    'data/trace.zip > body.json: password',
+  ]);
+
+  hideSecretsInTraces(folder, specialLogin);
+
+  expect(readTraceFile(folder, 'page.html').toString()).toBe('***');
+  expect(readTraceFile(folder, 'body.json').toString()).toBe('{"password":"***"}');
+});
+
 test('hides secrets in compressed request bodies', ({}, testInfo) => {
   const folder = testInfo.outputDir;
   writeReport(folder, { 'body.txt': gzipSync(`user: ${login.email}`) });

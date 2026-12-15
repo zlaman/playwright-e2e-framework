@@ -2,7 +2,7 @@ import { gunzipSync, gzipSync, constants } from 'node:zlib';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { unzipSync, zipSync } from 'fflate';
-import { replaceSecrets, secretForms } from './hide-secrets';
+import { replaceForms, secretForms } from './hide-secrets';
 
 // Hides the login and the session in a Playwright HTML report, and checks that nothing was missed.
 // A trace is a zip with everything the browser sent and received: pages, requests, cookies.
@@ -47,7 +47,7 @@ function hideInFile(name: string, data: Buffer, login: Login): Buffer {
   if (name.endsWith('.network')) {
     text = hideCookies(text);
   }
-  return Buffer.from(replaceSecrets(text, [login.password, login.email]), 'latin1');
+  return Buffer.from(replaceForms(text, [login.password, login.email].flatMap(formsInFile)), 'latin1');
 }
 
 function findInFile(name: string, data: Buffer, login: Login): string[] {
@@ -119,7 +119,7 @@ function hideCookies(text: string): string {
 }
 
 function contains(text: string, secret: string): boolean {
-  return secretForms(secret).some((form) => text.toLowerCase().includes(form.toLowerCase()));
+  return formsInFile(secret).some((form) => text.toLowerCase().includes(form.toLowerCase()));
 }
 
 // Some requests are sent compressed (e.g. by analytics tools), so their text isn't readable until unpacked
@@ -130,6 +130,11 @@ function isGzip(data: Buffer): boolean {
 // Z_SYNC_FLUSH: also accept a body that was cut off when the page closed
 function unpackGzip(data: Buffer): Buffer {
   return gunzipSync(data, { finishFlush: constants.Z_SYNC_FLUSH });
+}
+
+// Files are read as latin1 (see toText), where a letter like "ä" becomes two characters. The secret must look the same.
+function formsInFile(secret: string): string[] {
+  return secretForms(secret).map((form) => toText(Buffer.from(form, 'utf8')));
 }
 
 // latin1 keeps every byte as one character, so images and videos survive the way to text and back

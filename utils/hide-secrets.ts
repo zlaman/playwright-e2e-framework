@@ -4,19 +4,22 @@ import { env } from '../config/env';
 // ? or # in web addresses, which can hold tokens.
 // For text that ends up in public places: the terminal, the CI log, the report.
 export function hideSecrets(text: string): string {
-  const safeText = replaceSecrets(text, [env.userPassword, env.userEmail]);
+  const safeText = replaceForms(text, [env.userPassword, env.userEmail].flatMap(secretForms));
   return safeText.replace(/((?:https?|wss?):\/\/[^\s?#]+)[?#][^\s"']*/g, '$1');
 }
 
-export function replaceSecrets(text: string, secrets: string[]): string {
-  let safeText = text;
-  for (const form of secrets.flatMap(secretForms)) {
-    safeText = safeText.replaceAll(form, '***');
-  }
-  return safeText;
+// The ways a secret can be written: as it is, as in URLs (@ → %40), and as in JSON (" → \")
+export function secretForms(secret: string): string[] {
+  return [secret, encodeURIComponent(secret), JSON.stringify(secret).slice(1, -1)];
 }
 
-// The ways a secret can be written: as it is, and as in URLs (@ → %40)
-export function secretForms(secret: string): string[] {
-  return [secret, encodeURIComponent(secret)];
+// Ignores upper and lower case, because apps often change an email to lower case
+export function replaceForms(text: string, forms: string[]): string {
+  let safeText = text;
+  for (const form of forms) {
+    // Characters with a meaning in a regular expression (e.g. the dot) get a backslash, so they match only themselves
+    const escapedForm = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    safeText = safeText.replace(new RegExp(escapedForm, 'gi'), '***');
+  }
+  return safeText;
 }

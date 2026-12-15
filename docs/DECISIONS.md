@@ -276,13 +276,14 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   nothing is recorded, the error names the page the login stopped on, e.g. a bot check. Never run CI with
   `DEBUG=pw:api`: it can print the same details.
 - **Traces are redacted, and the redaction is tested.** After the run, the email, password, cookies and authorization
-  headers are replaced with `***` in every trace, also in their URL form (`%40`) and inside gzip-compressed requests: in
-  a real report the analytics tools sent the email that way, where a plain text search can't see it. Before publishing, a
-  check unpacks the whole report, also the results packed inside `index.html`; if anything is left, it names the file and
-  publishing stops. The check wants every cookie to be `***` instead of searching for the real session cookie, because
-  that one is already deleted after the logout. Unit tests with fake data cover both scripts. _Limits:_ text inside
-  screenshots and videos can't be hidden (the account's name is visible), and one advertising request holds a hash of
-  the email. _Tools:_ `fflate` because Node can't read zip files, `tsx` to run the TypeScript scripts.
+  headers are replaced with `***` in every trace, also in their URL form (`%40`), in upper or lower case, and inside
+  gzip-compressed requests: in a real report the analytics tools sent the email that way, where a plain text search
+  can't see it. Before publishing, a check unpacks the whole report, also the results packed inside `index.html`; if
+  anything is left, it names the file and publishing stops. The check wants every cookie to be `***` instead of
+  searching for the real session cookie, because that one is already deleted after the logout. Unit tests with fake
+  data cover both scripts. _Limits:_ text inside screenshots and videos can't be hidden (the account's name is
+  visible), and one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip
+  files, `tsx` to run the TypeScript scripts.
 - **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
   it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
 - **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are
