@@ -6,13 +6,13 @@ What the e2e suite tests in Thinkific's AI course creation. Decisions: [DECISION
 
 ## Critical user journeys
 
-| Journey                     | Tests          |
-| --------------------------- | -------------- |
-| **Create a course** (task)  | T1, T2, T3, T4 |
-| **Update a course** (task)  | T5, T6, T7, T8 |
-| Publish and access a course | T10            |
-| Delete a course             | T9             |
-| Known bugs                  | T11, T12       |
+| Journey                     | Tests               |
+| --------------------------- | ------------------- |
+| **Create a course** (task)  | T1, T2, T3, T4, T14 |
+| **Update a course** (task)  | T5, T6, T7, T8      |
+| Publish and access a course | T10                 |
+| Delete a course             | T9                  |
+| Known bugs                  | T11, T12, T13       |
 
 **AI coverage:** the AI generates **structure** only (chapter and lesson names). No AI option for lesson content or
 materials exists on this account, so those can't be tested.
@@ -27,20 +27,22 @@ materials exists on this account, so those can't be tested.
 
 ## Tests
 
-| #   | Test                                              | Course from        | Priority | Smoke |
-| --- | ------------------------------------------------- | ------------------ | -------- | ----- |
-| T1  | Empty submit in the course creator is rejected    | none               | P1       |       |
-| T2  | Create a course with AI from a description        | AI build           | P0       | yes   |
-| T3  | Create a course with AI from a pasted curriculum  | AI build           | P1       |       |
-| T4  | Rebuild the curriculum                            | AI build ×2        | P2       |       |
-| T5  | Rename the course                                 | Start from scratch | P0       |       |
-| T6  | Empty course name is rejected                     | Start from scratch | P1       |       |
-| T7  | Edit chapters and lessons                         | Start from scratch | P1       |       |
-| T8  | Reorder lessons with the keyboard                 | Start from scratch | P1       |       |
-| T9  | Delete the course                                 | Start from scratch | P0       |       |
-| T10 | Publish the course and access it                  | Start from scratch | P0       | yes   |
-| T11 | "Start from scratch" uses the typed title (bug)   | Start from scratch | P1       |       |
-| T12 | Text block input has a real accessible name (bug) | Start from scratch | P2       |       |
+| #   | Test                                               | Course from        | Priority | Smoke |
+| --- | -------------------------------------------------- | ------------------ | -------- | ----- |
+| T1  | Empty submit in the course creator is rejected     | none               | P1       |       |
+| T2  | Create a course with AI from a description         | AI build           | P0       | yes   |
+| T3  | Create a course with AI from a pasted curriculum   | AI build           | P1       |       |
+| T4  | Rebuild the curriculum                             | AI build ×2        | P2       |       |
+| T5  | Rename the course                                  | Start from scratch | P0       |       |
+| T6  | Empty course name is rejected                      | Start from scratch | P1       |       |
+| T7  | Edit chapters and lessons                          | Start from scratch | P1       |       |
+| T8  | Reorder lessons with the keyboard                  | Start from scratch | P1       |       |
+| T9  | Delete the course                                  | Start from scratch | P0       |       |
+| T10 | Publish the course and access it                   | Start from scratch | P0       | yes   |
+| T11 | "Start from scratch" uses the typed title (bug)    | Start from scratch | P1       |       |
+| T12 | Text block input has a real accessible name (bug)  | Start from scratch | P2       |       |
+| T13 | Deleted lesson leaves the curriculum at once (bug) | Start from scratch | P1       |       |
+| T14 | A second course is blocked on the free plan        | Start from scratch | P2       |       |
 
 P0: feature broken without it. P1: important. P2: nice to have. Full suite: every test, ~4–6 min, 4 AI builds.
 
@@ -73,7 +75,7 @@ Expect:
 #### T3 – Create a course with AI from a pasted curriculum
 
 1. Open the course creator.
-2. Fill a unique title; paste a curriculum of 3 chapters and 5 lessons.
+2. Fill a unique title; paste a curriculum of 3 chapters and 5 lessons (`Chapter 1: Equipment`, `- Choosing beans`, …).
 3. Click "Build curriculum"; wait for "Rebuild curriculum".
 4. Click "Create course".
 
@@ -88,6 +90,17 @@ Expect:
 2. Click "Rebuild curriculum"; wait until ready.
 
 Expect: new outline meets T2's preview rules.
+
+#### T14 – A second course is blocked on the free plan
+
+Needs an account on the **Free** plan; the only test that does.
+
+1. Open the Plans page; check the current plan is "Free" (if not, the test fails with a clear message).
+2. Create a course ("Start from scratch").
+3. Open the course creator; fill a title; click "Start from scratch".
+4. Open the course list.
+
+Expect: "Upgrade now to get unlimited courses"; still one course in the list.
 
 ### Update a course
 
@@ -110,8 +123,8 @@ Expect: "Please enter a valid course name"; old name kept.
 #### T7 – Edit chapters and lessons
 
 1. Create a course ("Start from scratch").
-2. Add a chapter and a lesson; rename a lesson; delete a lesson.
-3. Reload.
+2. Add, rename and delete a chapter; add, rename and delete a lesson.
+3. Open another lesson (avoids the bug in T13); reload.
 
 Expect: curriculum shows exactly the expected chapters and lessons.
 
@@ -146,8 +159,8 @@ Expect: course list empty; the creator opens (limit freed).
 
 Expect:
 
-- "Your course is published"; button becomes "Publish changes".
-- Public page: course name, curriculum, enroll button (never clicked).
+- "Your course is published"; "Publish changes" button shown.
+- Public page: course name, curriculum, enroll link (never clicked).
 - Preview: the sentence is shown.
 - After delete: public page 404.
 
@@ -155,7 +168,7 @@ Cleanup: the delete runs in the fixture teardown, so it happens even if a step f
 
 ### Known bugs
 
-These check the expected behaviour and fail until the bug is fixed.
+These check the expected behaviour and fail until the bug is fixed. Each has a `known bug` note in the report.
 
 #### T11 – "Start from scratch" uses the typed title (known bug)
 
@@ -171,6 +184,15 @@ Expect: course named as typed. **Fails today:** created as "New course".
 
 Expect: input name not empty and not "undefined". **Fails today:** it is "undefined".
 
+#### T13 – Deleted lesson leaves the curriculum at once (known bug)
+
+1. Create a course ("Start from scratch"); add a second lesson.
+2. Open it → "Open lesson settings" → "Delete lesson" → confirm.
+
+Expect: the lesson is gone from the curriculum. **Fails today:** it stays listed until a reload, and reloading shows
+"Something went wrong" (the editor is still on the deleted lesson). Deleting the chapter of the open lesson, then
+reloading, shows the same message.
+
 ## Test data
 
 - Unique names: prefix + date-time, e.g. `E2E 2026-12-14 14:05:31 - Composting`.
@@ -184,6 +206,7 @@ Expect: input name not empty and not "undefined". **Fails today:** it is "undefi
 | Very long prompts         | No length limit on the page; tests the backend more |
 | Leaving during generation | A build alone never creates a course                |
 | Video, images, quizzes    | Need upload files; leave assets behind              |
+| 25-lesson limit           | Slow to reach; seen once, details not checked       |
 | Enrolling as a learner    | Enrolled course can't be deleted; needs a paid plan |
 | AI text quality           | Job for LLM evaluations, not UI tests               |
 | Visual regression         | AI content changes every run                        |
@@ -196,3 +219,4 @@ Expect: input name not empty and not "undefined". **Fails today:** it is "undefi
 - **Published course is public during T10** → an enrollment in those seconds would block deletion.
 - **Slow AI** → own 60 s timeout, clear failure.
 - **UI changes** → locators only in page objects.
+- **Free plan changes on December 31** (notice in the app, details not known yet) → may affect the tests.

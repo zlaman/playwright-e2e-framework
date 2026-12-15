@@ -1,6 +1,7 @@
 import { chromium, expect, selectors, type FullConfig } from '@playwright/test';
 import { env } from '../config/env';
 import { LoginPage } from '../pages/login-page';
+import { hideSecrets } from '../utils/hide-secrets';
 
 // The saved login (cookies). Git- and docker-ignored: never commit or publish it.
 export const authFile = 'playwright/.auth/user.json';
@@ -35,8 +36,4 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   } finally {
     await browser.close();
   }
-}
-
-function hideSecrets(text: string): string {
-  return text.replaceAll(env.userPassword, '***').replaceAll(env.userEmail, '***');
 }
