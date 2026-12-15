@@ -4,7 +4,6 @@
   "private": true,
   "description": "Playwright + TypeScript E2E framework for an AI-powered course creation feature: POM, CI with Docker, reports on GitHub Pages",
   "license": "MIT",
-  "type": "commonjs",
   "scripts": {
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",

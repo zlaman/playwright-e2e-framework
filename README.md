@@ -5,7 +5,8 @@ Actions with our own Docker image, HTML reports on GitHub Pages.
 
 > Work in progress. Sections marked _Coming soon_ are filled in as the framework is built.
 
-**Test report:** _Coming soon_ (GitHub Pages link).
+**Test report:** [latest run](https://zlaman.github.io/playwright-e2e-framework/) ·
+[last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/)
 
 ## Contents
 
@@ -164,10 +165,22 @@ The workflow doesn't limit parallel runs or workers; the test account does. With
 1 worker, and don't run tests locally meanwhile: tests delete leftover courses, and the logout at the end of a run ends
 all sessions of the account.
 
-Before a report is shared, run `npm run report:hide-secrets` and then `npm run report:check`: traces record everything the
-browser sends, including cookies and the account's email.
+**Reports.** Every run that wasn't cancelled gives an HTML report, also when tests failed. The run's Summary page links to it:
 
-_Coming soon:_ where to find the reports.
+- **Artifact** (every run): download the zip, unzip it and open it with `npx playwright show-report <folder>`.
+- **GitHub Pages** (runs with the branch and the tag on `main`): the
+  [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/).
+
+  One-time setup in a new repo or fork: create an empty `gh-pages` branch, then choose it in Settings → Pages → "Deploy from
+  a branch".
+
+  ```bash
+  git push origin "$(git commit-tree "$(git hash-object -w -t tree /dev/null)" -m "Empty Pages site")":refs/heads/gh-pages
+  ```
+
+Traces record everything the browser sends, including cookies and the account's email. The workflow hides these and checks
+the report before it uploads anything. Before you share a local report, do the same: `npm run report:hide-secrets`, then
+`npm run report:check`.
 
 ## Design decisions
 
