@@ -119,9 +119,9 @@ test('hides cookies and secret headers, and keeps the other headers', ({}, testI
 
 test('finds and hides the headers that Playwright writes down for a `page.request` call', ({}, testInfo) => {
   const folder = testInfo.outputDir;
-  // Both formats copied from a real trace
-  const error = 'Call log:\n    - accept: */*\n    - cookie: session=abc; id=def\n    - authorization: Bearer abc\n';
-  const logLine = '{"type":"log","message":"  cookie: session=abc"}';
+  // Both formats copied from a real trace. A value can contain quotes, which JSON writes as \".
+  const error = 'Call log:\n    - accept: */*\n    - cookie: session=abc; id="def"; x=<y\n    - authorization: Digest a="b", c="d"\n';
+  const logLine = JSON.stringify({ type: 'log', message: '  cookie: session=abc; id="def"; x=1' });
   writeReport(folder, { 'error.md': strToU8(error), '0-trace.trace': strToU8(logLine) }, JSON.stringify({ error }));
   expect(findSecretsInReport(folder, login)).toEqual([
     'index.html > report.json: cookie or secret header in a log text',

@@ -19,8 +19,11 @@ const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authoriza
 // Playwright writes down all headers of a `page.request` call, in two ways:
 //   in the error when it fails:   "    - cookie: a=b; c=d"
 //   in the log inside the trace:  "message":"  cookie: a=b; c=d"
-// The value ends at the end of the line (in JSON a line break is written as \n) or of the text.
-const headerInLogText = new RegExp(`(- |"  )(${secretHeaders.join('|')}): ([^\\r\\n\\\\"<]+)`, 'gi');
+const headerStart = `(- |"  )(${secretHeaders.join('|')}): `;
+// In plain text the value ends at the end of the line
+const headerInText = new RegExp(`${headerStart}([^\\r\\n]+)`, 'gi');
+// In JSON a line break is written as \n and a quote inside the value as \", so it ends at \n or at a quote without \
+const headerInJson = new RegExp(`${headerStart}((?:\\\\[^nr]|[^\\r\\n\\\\"])+)`, 'gi');
 
 // Replaces the email, password, cookies and secret headers with *** in every trace. Returns the number of traces.
 export function hideSecretsInTraces(reportFolder: string, login: Login): number {
@@ -54,8 +57,12 @@ function hideInFile(name: string, data: Buffer, login: Login): Buffer {
   if (name.endsWith('.network')) {
     text = hideCookies(text);
   }
-  text = text.replace(headerInLogText, '$1$2: ***');
+  text = text.replace(headerInLogText(text), '$1$2: ***');
   return Buffer.from(replaceForms(text, [login.password, login.email].flatMap(formsInFile)), 'latin1');
+}
+
+function headerInLogText(text: string): RegExp {
+  return text.startsWith('{') ? headerInJson : headerInText;
 }
 
 function findInFile(name: string, data: Buffer, login: Login): string[] {
@@ -81,7 +88,7 @@ function findInFile(name: string, data: Buffer, login: Login): string[] {
   ) {
     found.push(`${name}: cookie or secret header`);
   }
-  if ([...text.matchAll(headerInLogText)].some((match) => match[3] !== '***')) {
+  if ([...text.matchAll(headerInLogText(text))].some((match) => match[3] !== '***')) {
     found.push(`${name}: cookie or secret header in a log text`);
   }
   if (name === 'index.html') {
