@@ -120,20 +120,21 @@ jobs:
     env:
       RUN_NAME: ${{ github.run_number }}-${{ github.run_attempt }}
     steps:
+      # persist-credentials: false keeps the write token off the disk, where the npm packages used below could read it.
+      # Only the push step gets it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # After npm ci on purpose: this checkout saves the write token for the push below, and install scripts of packages
-      # must not be able to read it
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: gh-pages
-          path: site
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: playwright-report
@@ -150,13 +151,16 @@ jobs:
       # A new branch without history replaces the old one, so deleted reports don't stay in the repository
       - name: Push the site
         working-directory: site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan new-site
           git add --all
           git commit --quiet --message "Report $RUN_NAME"
-          git push --force origin new-site:gh-pages
+          git push --force "https://x-access-token:$GITHUB_TOKEN@github.com/$REPOSITORY.git" new-site:gh-pages
       - name: Link the site in the run summary
         env:
           SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
