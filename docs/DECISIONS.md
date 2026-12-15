@@ -253,7 +253,8 @@ Format: **Decision** – why – alternatives considered.
 - **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history for
   runs with the tag `main`: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5
   runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in
-  git history; `concurrency` keeps publishes from overlapping. Each run's Summary page links to everything.
+  git history; `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
+  their report online; only this job waits, not the tests. Each run's Summary page links to everything.
 - **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
   images and Pages are free. The limits that matter here:
   - Pages site: at most 1 GB. A report with three failed tests measured 102 MB (three traces of 20-42 MB), so 5
