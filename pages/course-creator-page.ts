@@ -2,8 +2,9 @@ import type { Locator, Page } from '@playwright/test';
 import { step } from '../utils/step';
 import type { Chapter } from '../types/chapter';
 
-// AI generation takes ~5–6 s; 30 s leaves room for a slow day. Every other action has 15 s (playwright.config.ts).
-const aiGenerationTimeout = 30_000;
+// AI generation takes ~5–6 s; 20 s leaves room for a slow day, and two builds (T4) still fit in a test's 60 s.
+// Every other action has 15 s (playwright.config.ts).
+const aiGenerationTimeout = 20_000;
 
 // AI course creator: /hub/courses/outline ("Build a course curriculum")
 export class CourseCreatorPage {

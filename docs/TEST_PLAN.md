@@ -63,7 +63,7 @@ Expect: "Course title is required." and "Curriculum description is required."; b
 
 1. Dashboard → "Create" → "Course".
 2. Fill a unique title and a description (composting course).
-3. Click "Build curriculum"; wait for "Rebuild curriculum" (max 30 s).
+3. Click "Build curriculum"; wait for "Rebuild curriculum" (max 20 s).
 4. Click "Create course".
 5. Open Products → Courses.
 
@@ -215,6 +215,6 @@ Cleanup: the delete runs in the fixture teardown, so it happens even if a step f
 
 - **reCAPTCHA at login** may challenge CI runs → fall back to local / on-demand runs.
 - **Published course is public during T10** → an enrollment in those seconds would block deletion.
-- **Slow AI** → own 30 s timeout, clear failure.
+- **Slow AI** → own 20 s timeout, clear failure.
 - **UI changes** → locators only in page objects.
 - **Free plan changes on December 31** (notice in the app, details not known yet) → may affect the tests.

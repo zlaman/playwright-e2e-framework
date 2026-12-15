@@ -119,10 +119,11 @@ Format: **Decision** – why – alternatives considered.
   "flaky", not "passed", and `--fail-on-flaky-tests` fails the build, so nothing is hidden. The retry exists to
   record a trace (`on-first-retry`; `retain-on-failure` locally). _Alternative:_ no retries at all – no trace of the
   failure, and network noise on a live site we don't control would fail runs.
-- **Time limits: 60 s per test, 30 s per AI build, 15 s per other action, 30 s per page load.** A normal AI build takes
-  5-6 s. By default Playwright has no limit per action, so one stuck step used up the whole test's time (3 minutes in
-  one run, when AI tests still had 180 s). Now it fails within seconds and names the step. The course cleanup has its
-  own 120 s, shared by the deletes before and after the test, so it doesn't use up the test's time.
+- **Time limits: 60 s per test, 20 s per AI build, 15 s per other action, 30 s per page load.** A normal AI build
+  takes 5-6 s, and two builds (T4) still fit in one test. By default Playwright has no limit per action, so one stuck
+  step used up the whole test's time (3 minutes in one run, when AI tests still had 180 s). Now it fails within
+  seconds and names the step. The course cleanup has its own 120 s, shared by the deletes before and after the test,
+  so it doesn't use up the test's time.
 - **Wait until the course creator's code runs before using it.** The server sends the form ready-made, so it shows a
   moment before its buttons work, and a click made then is lost (seen once in T4; with the page's scripts slowed down
   by 2 s, it happened every time). The page object waits for `next-route-announcer`, an element that Next.js adds once
