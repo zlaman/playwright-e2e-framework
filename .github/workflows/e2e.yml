@@ -55,16 +55,31 @@ jobs:
           # main and PR-<number> move with every build, so log exactly which image runs
           docker image inspect --format 'Image: {{index .RepoDigests 0}}, built {{.Created}}' "$image"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
-      # `-e NAME` without a value passes the variable on from `env:`, so no secret is in the command line.
-      # --init: stops leftover browser processes. --ipc=host: Chromium needs more shared memory than Docker's default.
-      - name: Run the tests
+      # TEMPORARY, never merge: opens the sign-in page without logging in and takes screenshots of what GitHub gets
+      - name: Take screenshots of the sign-in page
         env:
           BASE_URL: ${{ vars.BASE_URL }}
-          USER_EMAIL: ${{ secrets.USER_EMAIL }}
-          USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
-          WORKERS: ${{ inputs.workers }}
-          NPM_SCRIPT: ${{ inputs.suite == 'smoke' && 'test:smoke' || 'test' }}
+          SCRIPT: |
+            const { chromium } = require('@playwright/test');
+            (async () => {
+              const browser = await chromium.launch({ channel: 'chromium' });
+              const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+              const response = await page.goto(process.env.BASE_URL + '/users/sign_in', { waitUntil: 'domcontentloaded' });
+              const headers = response.headers();
+              console.log('Status:', response.status(), '| cf-mitigated:', headers['cf-mitigated'], '| Ray ID:', headers['cf-ray']);
+              for (const seconds of [5, 30]) {
+                await page.waitForTimeout(seconds === 5 ? 5000 : 25000);
+                await page.screenshot({ path: `/screenshots/after-${seconds}-seconds.png`, timeout: 10000 });
+                console.log(`Screenshot after ${seconds} seconds`);
+              }
+              await browser.close();
+            })();
         run: |
-          docker run --rm --init --ipc=host \
-            -e BASE_URL -e USER_EMAIL -e USER_PASSWORD -e WORKERS \
-            "$IMAGE" npm run "$NPM_SCRIPT"
+          mkdir -p screenshots
+          docker run --rm --init --ipc=host -e BASE_URL -v "$PWD/screenshots:/screenshots" "$IMAGE" node -e "$SCRIPT"
+      - name: Upload the screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sign-in-page-on-github
+          path: screenshots/
