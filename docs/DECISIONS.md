@@ -303,15 +303,15 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **Traces are redacted, and the redaction is tested.** After the run, the email, password, cookies and authorization
   headers are replaced with `***` in every trace, also in their URL form (`%40`), in upper or lower case, and inside
   gzip-compressed requests: in a real report the analytics tools sent the email that way, where a plain text search
-  can't see it. The same headers are also hidden where Playwright lists them in the error of a failed request. One
-  more header is hidden: an ad network sends back the visitor's IP address, which after a local run is our own. Before
-  publishing, a check unpacks the whole report, also the results packed inside `index.html`; if anything is left, it
-  names the file and publishing stops. The check wants every cookie to be `***` instead of searching for the real
-  session cookie, because that one is already deleted after the logout. In Playwright 1.66.0 a trace holds cookies
-  only in its `.network` files (tested with a known cookie); repeat that test when upgrading Playwright. Unit tests
-  with fake data cover both scripts. _Limits:_ text inside screenshots and videos can't be hidden (the account's name
-  is visible), and one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip
-  files, `tsx` to run the TypeScript scripts.
+  can't see it. The same headers are also hidden where Playwright writes them down for a `page.request` call: in its
+  error and in the trace's log. One more header is hidden: an ad network sends back the visitor's IP address, which
+  after a local run is our own. Before publishing, a check unpacks the whole report, also the results packed inside
+  `index.html`; if anything is left, it names the file and publishing stops. The check wants every cookie to be `***`
+  instead of searching for the real session cookie, because that one is already deleted after the logout. In
+  Playwright 1.66.0 a trace holds cookies only in its `.network` files (tested with a known cookie); repeat that test
+  when upgrading Playwright. Unit tests with fake data cover both scripts. _Limits:_ text inside screenshots and
+  videos can't be hidden (the account's name is visible), and one advertising request holds a hash of the email.
+  _Tools:_ `fflate` because Node can't read zip files, `tsx` to run the TypeScript scripts.
 - **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
   it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
 - **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are

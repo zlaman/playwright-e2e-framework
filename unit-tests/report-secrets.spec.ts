@@ -117,23 +117,24 @@ test('hides cookies and secret headers, and keeps the other headers', ({}, testI
   expect(findSecretsInReport(folder, login)).toEqual([]);
 });
 
-test('finds and hides the headers that Playwright lists in the error of a failed request', ({}, testInfo) => {
+test('finds and hides the headers that Playwright writes down for a `page.request` call', ({}, testInfo) => {
   const folder = testInfo.outputDir;
-  const error = 'Timeout exceeded.\nCall log:\n  - accept: */*\n  - cookie: session=abc; id=def\n  - authorization: Bearer abc\n';
-  writeReport(folder, { 'test.trace': strToU8(JSON.stringify({ error })), 'error.md': strToU8(error) }, JSON.stringify({ error }));
+  // Both formats copied from a real trace
+  const error = 'Call log:\n    - accept: */*\n    - cookie: session=abc; id=def\n    - authorization: Bearer abc\n';
+  const logLine = '{"type":"log","message":"  cookie: session=abc"}';
+  writeReport(folder, { 'error.md': strToU8(error), '0-trace.trace': strToU8(logLine) }, JSON.stringify({ error }));
   expect(findSecretsInReport(folder, login)).toEqual([
-    'index.html > report.json: cookie or secret header in an error text',
-    'data/trace.zip > test.trace: cookie or secret header in an error text',
-    'data/trace.zip > error.md: cookie or secret header in an error text',
+    'index.html > report.json: cookie or secret header in a log text',
+    'data/trace.zip > error.md: cookie or secret header in a log text',
+    'data/trace.zip > 0-trace.trace: cookie or secret header in a log text',
   ]);
 
   hideSecretsInTraces(folder, login);
 
-  const hidden = 'Timeout exceeded.\nCall log:\n  - accept: */*\n  - cookie: ***\n  - authorization: ***\n';
-  expect(readTraceFile(folder, 'error.md').toString()).toBe(hidden);
-  expect(JSON.parse(readTraceFile(folder, 'test.trace').toString())).toEqual({ error: hidden });
+  expect(readTraceFile(folder, 'error.md').toString()).toBe('Call log:\n    - accept: */*\n    - cookie: ***\n    - authorization: ***\n');
+  expect(readTraceFile(folder, '0-trace.trace').toString()).toBe('{"type":"log","message":"  cookie: ***"}');
   // The results in index.html are only checked, not changed: such a report is not published
-  expect(findSecretsInReport(folder, login)).toEqual(['index.html > report.json: cookie or secret header in an error text']);
+  expect(findSecretsInReport(folder, login)).toEqual(['index.html > report.json: cookie or secret header in a log text']);
 });
 
 test('finds a secret in the results packed inside index.html', ({}, testInfo) => {

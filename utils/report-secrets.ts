@@ -16,9 +16,11 @@ type NetworkEntry = { snapshot: { request: Message; response: Message } };
 // x-proxy-origin: an ad network sends back the visitor's IP address in it, after a local run that is our own
 const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authorization', 'x-proxy-origin'];
 
-// When a request made with Playwright's `page.request` fails, the error lists all its headers, e.g. "  - cookie: a=b; c=d".
+// Playwright writes down all headers of a `page.request` call, in two ways:
+//   in the error when it fails:   "    - cookie: a=b; c=d"
+//   in the log inside the trace:  "message":"  cookie: a=b; c=d"
 // The value ends at the end of the line (in JSON a line break is written as \n) or of the text.
-const headerInErrorText = new RegExp(`- (${secretHeaders.join('|')}): ([^\\r\\n\\\\"<]+)`, 'gi');
+const headerInLogText = new RegExp(`(- |"  )(${secretHeaders.join('|')}): ([^\\r\\n\\\\"<]+)`, 'gi');
 
 // Replaces the email, password, cookies and secret headers with *** in every trace. Returns the number of traces.
 export function hideSecretsInTraces(reportFolder: string, login: Login): number {
@@ -52,7 +54,7 @@ function hideInFile(name: string, data: Buffer, login: Login): Buffer {
   if (name.endsWith('.network')) {
     text = hideCookies(text);
   }
-  text = text.replace(headerInErrorText, '- $1: ***');
+  text = text.replace(headerInLogText, '$1$2: ***');
   return Buffer.from(replaceForms(text, [login.password, login.email].flatMap(formsInFile)), 'latin1');
 }
 
@@ -79,8 +81,8 @@ function findInFile(name: string, data: Buffer, login: Login): string[] {
   ) {
     found.push(`${name}: cookie or secret header`);
   }
-  if ([...text.matchAll(headerInErrorText)].some((match) => match[2] !== '***')) {
-    found.push(`${name}: cookie or secret header in an error text`);
+  if ([...text.matchAll(headerInLogText)].some((match) => match[3] !== '***')) {
+    found.push(`${name}: cookie or secret header in a log text`);
   }
   if (name === 'index.html') {
     found.push(...findInZip(name, packedData(text), login));
