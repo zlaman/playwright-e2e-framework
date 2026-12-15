@@ -168,7 +168,15 @@ all sessions of the account.
 **Reports.** Every run that wasn't cancelled gives an HTML report, also when tests failed. The run's Summary page links to it:
 
 - **Artifact** (every run): download the zip, unzip it and open it with `npx playwright show-report <folder>`.
-- **GitHub Pages** (runs with the tag `main`): the [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/).
+- **GitHub Pages** (runs with the branch and the tag on `main`): the
+  [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/).
+
+  One-time setup in a new repo or fork: create an empty `gh-pages` branch, then choose it in Settings → Pages → "Deploy from
+  a branch".
+
+  ```bash
+  git push origin "$(git commit-tree "$(git hash-object -w -t tree /dev/null)" -m "Empty Pages site")":refs/heads/gh-pages
+  ```
 
 Traces record everything the browser sends, including cookies and the account's email. The workflow hides these and checks
 the report before it uploads anything. Before you share a local report, do the same: `npm run report:hide-secrets`, then

@@ -243,10 +243,11 @@ Format: **Decision** – why – alternatives considered.
   `NODE_VERSION` and `PLAYWRIGHT_VERSION` build arguments in the Dockerfile: those are changed by hand. A Playwright
   bump from Dependabot fails the image build until `PLAYWRIGHT_VERSION` matches, which is the reminder.
 - **One e2e workflow with two jobs:** `test` (tests, redaction, secret check, zip artifact, run summary) → `publish`
-  (Pages). Only `publish` may write; it runs even when tests fail. The tests, the redaction and the check run in one
-  container, and only a clean report is copied out of it. A cancelled run gives no report: it skips the logout, so its
-  cookies would still work. _Alternative:_ a separate publish workflow (`workflow_run`) – two files to connect and the
-  report fetched from another run.
+  (Pages). Only `publish` may write; it runs even when tests fail, but only with the workflow from `main`, and it
+  installs packages before the write token is saved on disk, so their install scripts can't read it. The tests, the
+  redaction and the check run in one container, and only a clean report is copied out of it. A cancelled run gives no
+  report: it skips the logout, so its cookies would still work. _Alternative:_ a separate publish workflow
+  (`workflow_run`) – two files to connect and the report fetched from another run.
 - **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history for
   runs with the tag `main`: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5
   runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in
