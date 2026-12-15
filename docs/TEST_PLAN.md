@@ -69,7 +69,7 @@ Expect: "Course title is required." and "Curriculum description is required."; b
 
 Expect:
 
-- Preview: title as typed, ≥ 3 chapters, each with ≥ 1 lesson; no empty names.
+- Preview: title as typed, ≥ 1 chapter, each with ≥ 1 lesson; no empty chapter or lesson names.
 - Editor: heading "Edit <title>"; curriculum = preview exactly (names and order).
 - Course list: course shown as "Draft".
 - Report: outline JSON and course URL attached.

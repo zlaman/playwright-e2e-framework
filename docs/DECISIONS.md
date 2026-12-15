@@ -29,9 +29,10 @@ Format: **Decision** – why – alternatives considered.
   each page adds them (`RED MESSAGE: ...`). They don't fail the test; they help explain a failure. The report is public,
   so the log hides the email and password and cuts URL parameters.
 - **UI tests check the app, not the AI's answer.** The generated text differs on every run, so tests check its shape
-  (title, chapter count, no empty names) and that the created course matches the preview, never its words. Whether the
-  text is good is a job for LLM evals. We first checked that a pasted curriculum came back unchanged (T3), but in 2 of 10
-  builds the AI split a lesson or added some, so that test would have failed at random while the app worked.
+  (title, at least one chapter with a lesson, no empty names) and that the created course matches the preview, never
+  its words. Whether the text is good is a job for LLM evals. We first checked that a pasted curriculum came back
+  unchanged (T3), but in 2 of 10 builds the AI split a lesson or added some, so that test would have failed at random
+  while the app worked.
 - **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
   report and trace show "Clicking 'Build curriculum' button" with the Playwright actions nested inside, and the
   terminal prints the same line, parameter values included, so a running test can be followed locally and in the

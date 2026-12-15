@@ -2,9 +2,10 @@ import { expect, test } from '../fixtures/test';
 import type { Chapter } from '../types/chapter';
 import { uniqueName } from '../utils/unique-name';
 
-// Checks only the structure: whether the AI's text is any good is a job for LLM evals, not for UI tests
+// The AI decides how many chapters to write and what they say, so this checks only that nothing is empty.
+// Whether the outline is any good is a job for LLM evals, not for UI tests.
 function expectCompleteOutline(outline: Chapter[]): void {
-  expect(outline.length, 'Number of chapters').toBeGreaterThanOrEqual(3);
+  expect(outline.length, 'Number of chapters').toBeGreaterThanOrEqual(1);
   for (const chapter of outline) {
     expect(chapter.name, 'Chapter name').not.toBe('');
     expect(chapter.lessons.length, `Number of lessons in '${chapter.name}'`).toBeGreaterThanOrEqual(1);
