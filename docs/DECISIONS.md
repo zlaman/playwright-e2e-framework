@@ -332,21 +332,27 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   `env:`, never directly into `run:` (script injection); `npm ci` from the lockfile with dependency review.
 - **Repo settings.** Ruleset on `main` (see CI), secret scanning with push protection, Dependabot alerts and
   security updates, private vulnerability reporting, Actions read-only by default, PRs from collaborators only.
-- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that changes
-  its own workflow file: the action requires `review.yml` to match `main`, so a PR can't rewrite the reviewer's
-  instructions. Such PRs need extra care from a human reviewer.
+- **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that
+  changes its own workflow file: the action requires `review.yml` to match `main`, so a PR can't change the reviewer's
+  prompt, model or tools. Such PRs need extra care from a human reviewer. _Limit:_ the rules in `REVIEW.md` and
+  `CLAUDE.md` are read from the PR itself, so a PR could weaken them for its own review. We accept this: only people
+  with write access get a review, the change is visible in the diff, and the AI review never blocks or approves a
+  merge. With more contributors, read both files from `main`.
 - **Test account.** A real setup would use a dedicated test account with the minimum role; here it is the account
   Thinkific provided. When the project ends: change the password, revoke tokens, delete secrets or archive the repo.
 
 ## AI in the project
 
-- **Claude Code PR review** against the project's rules in `CLAUDE.md` / `REVIEW.md`; authenticated with a
-  Claude Pro subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job
-  is skipped with a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now (it
-  passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an outage,
-  make it advisory again.
-  Model: Claude Opus with high effort, set in `review.yml`, because finding subtle bugs matters more than speed with
-  this few PRs. It uses more of the subscription's limit; if that gets in the way, lower the effort or switch to Sonnet.
+- **Claude Code PR review** against the project's rules in `CLAUDE.md` / `REVIEW.md`; authenticated with a Claude Pro
+  subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job is skipped with
+  a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now
+  (it passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an
+  outage, make it advisory again. Model: Claude Opus with high effort, set in `review.yml`, because finding subtle
+  bugs matters more than speed with this few PRs. It uses more of the subscription's limit; if that gets in the way,
+  lower the effort or switch to Sonnet. Each push starts a new review of the whole PR, and it can find new points in
+  old code every time. So the first review comments on everything, and later ones only on secrets, bugs and workflow
+  security. _Limit:_ a convention or readability problem added by a later commit can be missed; ESLint and the human
+  review remain for that.
 - **`/review-changes`: the same review before a PR.** A skill that checks local changes against `REVIEW.md`, so problems
   are found before the PR's own AI review. It runs in a subagent, which sees the code but not the conversation that
   wrote it, so it judges the code with fresh eyes. Read only, and started only by hand. The
