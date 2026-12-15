@@ -1,5 +1,6 @@
 # The e2e tests against the live site, started by hand: Actions → E2E tests → Run workflow.
-# Runs inside the image that CI built for the selected branch's last commit, so nothing is installed or built here.
+# Runs inside an image that CI built, chosen by its tag, so nothing is installed or built here. The branch chosen under
+# "Use workflow from" decides only which version of this file runs, not which tests: keep it on main.
 # Runs can go at the same time, each with several workers, but every worker needs its own test account. With one account:
 # start one run at a time, with 1 worker.
 # Nothing is uploaded yet: the report and traces can hold cookies, and anyone can download artifacts of a public repo.
@@ -8,6 +9,11 @@ name: E2E tests
 on:
   workflow_dispatch:
     inputs:
+      tag:
+        description: Image tag (main, PR-<number> for a pull request, or sha-<commit>)
+        type: string
+        required: true
+        default: main
       suite:
         description: Which tests to run
         type: choice
@@ -28,7 +34,7 @@ permissions: {}
 
 jobs:
   test:
-    name: Test (${{ inputs.suite }})
+    name: Test (${{ inputs.suite }}, ${{ inputs.tag }})
     runs-on: ubuntu-26.04-arm
     # Only a safety net. A job stopped by GitHub skips the logout, so this is above the worst case (about 85 minutes):
     # 14 tests x 2 attempts x (60 s test + 120 s course cleanup). A normal run takes a few minutes.
@@ -36,16 +42,18 @@ jobs:
     # Holds the secrets USER_EMAIL and USER_PASSWORD and the variable BASE_URL
     environment: ${{ inputs.environment }}
     env:
-      COMMIT: ${{ github.sha }}
+      TAG: ${{ inputs.tag }}
       REPOSITORY: ${{ github.repository }}
     steps:
-      - name: Get the image of this commit
+      - name: Get the image
         run: |
-          image="ghcr.io/${REPOSITORY,,}:sha-$COMMIT"
+          image="ghcr.io/${REPOSITORY,,}:$TAG"
           if ! docker pull --quiet "$image"; then
-            echo "::error::No image for commit $COMMIT. Open a PR for this branch, or wait for its CI build to finish."
+            echo "::error::No image with the tag $TAG. Check the tag, or wait for the Docker build of the PR to finish."
             exit 1
           fi
+          # main and PR-<number> move with every build, so log exactly which image runs
+          docker image inspect --format 'Image: {{index .RepoDigests 0}}, built {{.Created}}' "$image"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       # `-e NAME` without a value passes the variable on from `env:`, so no secret is in the command line.
       # --init: stops leftover browser processes. --ipc=host: Chromium needs more shared memory than Docker's default.

@@ -144,9 +144,17 @@ following [REVIEW.md](REVIEW.md). To get one before opening the PR, see
 [Review your changes before a PR](#review-your-changes-before-a-pr). Dependabot proposes dependency updates weekly.
 
 **E2E tests** run against the live site only when someone starts them ([`e2e.yml`](.github/workflows/e2e.yml)):
-Actions → **E2E tests** → **Run workflow**, then choose the branch, the suite (`smoke` or `regression`), the environment
-and the number of workers. They run inside the image that CI built for the branch's last commit, so a branch needs an
-open PR and a finished Docker build.
+Actions → **E2E tests** → **Run workflow**. Keep the branch on `main` and fill in:
+
+| Field         | Value                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `tag`         | The image to test: `main` (default), `PR-<number>` for a pull request, or `sha-<commit>` |
+| `suite`       | `smoke` or `regression`                                                                  |
+| `environment` | The GitHub environment with the site and the test account                                |
+| `workers`     | Number of tests running at the same time                                                 |
+
+After a push, wait for the "Docker build" check before you start: until then `main` and `PR-<number>` still point to the
+previous build.
 
 The workflow doesn't limit parallel runs or workers; the test account does. With one account, start one run at a time with
 1 worker, and don't run tests locally meanwhile: tests delete leftover courses, and the logout at the end of a run ends

@@ -180,8 +180,8 @@ Format: **Decision** – why – alternatives considered.
 
 ## CI
 
-- **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment`, `workers` and `shards` inputs
-  (`shards` comes with the report jobs; the only environment so far is `personal`: our own free school on the live
+- **E2E tests run only on request.** `workflow_dispatch` with `tag`, `suite`, `environment`, `workers` and `shards`
+  inputs (`shards` comes with the report jobs; the only environment so far is `personal`: our own free school on the live
   Thinkific site, not a company's production or staging). A nightly `schedule` is planned, commented out at first. No
   e2e runs on push/PR: a test repo can have many PRs a day, and each run uses AI credits on a live site. _Not used:_
   `repository_dispatch` – in a real setup the product's deploy pipeline would call it after each release; we don't own
@@ -193,8 +193,12 @@ Format: **Decision** – why – alternatives considered.
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
   built and reviewed. `main` is protected by a ruleset: PR required, no force pushes or deletion, linear history,
   squash merges only (the PR title becomes the Conventional Commit on `main`).
-- **Running e2e tests on PR code:** the manual run's branch selector runs that branch's code. Works for branches in
-  this repo (see Security for forks).
+- **Running e2e tests on PR code: choose the image by its tag.** The run has a `tag` field, `main` by default; `PR-16`
+  runs the code of pull request 16. It says directly what is tested, and the workflow file itself always comes from
+  `main`. `main` and `PR-<n>` move with every build, so right after a push they still point to the previous one: wait
+  for the Docker build first. The log prints the image's digest, so it is always clear which build ran. _Alternative:_
+  find the image by the selected branch's last commit (`sha-<commit>`) – never outdated, but you choose a branch when
+  you mean a PR. Only branches of this repo get an image (see Security for forks).
 - **The pipeline doesn't limit parallel runs or workers; the test account does.** Today we start one run at a time
   with 1 worker, by choice, because two runs on one account would delete each other's course and log each other out.
   With more accounts, the workflow only has to pass them to the tests (each worker needs its own, see "Parallel runs
@@ -206,7 +210,7 @@ Format: **Decision** – why – alternatives considered.
 - **Docker image per commit, used by the e2e run.** One `Dockerfile`: Ubuntu 26.04 + Node 26 → full Chromium →
   `npm ci` → code, so the layer cache rebuilds only the code on a normal commit. Pushed to `ghcr.io` with tags
   `sha-<commit>` (fixed), `PR-<n>` and `main` (moving). The e2e run never builds: it stops with a clear message if
-  the image for the commit doesn't exist. The image is the exact code, dependencies and browser that were tested.
+  there is no image with the chosen tag. The image is the exact code, dependencies and browser that were tested.
   _Alternatives:_ no Docker (runner installs browsers) – simpler, but no reproducible artifact; the official
   Playwright image – much bigger than needed. Image size vs. official image: _to be measured_.
 - **Base image: Ubuntu 26.04 LTS, pinned exactly** (`ubuntu:resolute-<date>@sha256:...`). Playwright supports it
