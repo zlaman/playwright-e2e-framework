@@ -12,10 +12,20 @@ own). Page Object Model, run in GitHub Actions inside our own Docker image, HTML
 
 - **Readable over clever.** Every line must be easy to explain. Use a small TypeScript subset: `import`/`export`,
   `async`/`await`, page classes with `readonly` locators, simple type annotations, plain `type`s, and
-  `test.extend<{...}>()` for fixtures. No decorators, complex generics, enums or deep class hierarchies.
+  `test.extend<{...}>()` for fixtures (and `step<T>()`, which returns what its body returns). No decorators, complex
+  generics, enums or deep class hierarchies.
 - **Page objects** (`pages/`): one class per screen. Locators live in the page object, never in tests. Methods are
-  user actions or reads (`createCourse()`, `chapterTitles()`); assertions stay in tests.
-- **Locators:** `getByRole`, `getByLabel`, `getByTestId` first. No XPath, no CSS chains tied to layout.
+  user actions or reads (`createCourse()`, `chapterTitles()`); assertions stay in tests. Every method wraps its body
+  in `step()` (`utils/step.ts`) with a title saying what it does and its parameter values, e.g.
+  `Filling 'xyz' in 'Course title' field`: a named step in the report and a line in the terminal (live in the CI log too). Never
+  put a secret in a title. Tests act through these methods (never `locator.click()` in a test), so every action is
+  logged; tests use locators only in assertions.
+- **Dialogs** get their own class in `pages/dialogs/` (`*-dialog.ts`), with locators scoped inside the dialog. Only the page
+  method that opens a dialog creates it and returns it (`openCourseSettings()` → `CourseSettingsDialog`); tests and
+  fixtures never create one (ESLint blocks importing `pages/dialogs/` there). One class per dialog: if several pages
+  open the same dialog, they all return that class, so its constructor takes only `page`.
+- **Locators:** `getByTestId` (the app's `data-qa`) wherever the element has one; otherwise `getByRole` /
+  `getByLabel`. No XPath, no CSS chains tied to layout.
 - **Waiting:** never `waitForTimeout` or fixed sleeps. Use web-first assertions (`await expect(locator)...`). Only AI
   generation gets a longer, explicit timeout.
 - **AI output varies per run:** assert structure (title present, at least N chapters, lessons not empty), never the

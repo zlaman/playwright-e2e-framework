@@ -20,6 +20,23 @@ export default defineConfig([
     },
   },
   {
+    // A dialog object comes only from the page method that opens it, e.g. openCourseSettings()
+    files: ['tests/**/*.ts', 'fixtures/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/pages/dialogs/*'],
+              message: 'Get dialogs from the page method that opens them, e.g. openCourseSettings().',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ...playwright.configs['flat/recommended'],
     files: ['**/*.ts'],
     rules: {
