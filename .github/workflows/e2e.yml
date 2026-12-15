@@ -1,0 +1,54 @@
+# The e2e tests against the live site, started by hand: Actions → E2E tests → Run workflow.
+# Runs inside the image that CI built for the selected branch's last commit, so nothing is installed or built here.
+# Nothing is uploaded yet: the report and traces can hold cookies, and anyone can download artifacts of a public repo.
+name: E2E tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        options: [smoke, regression]
+        default: smoke
+
+# No repository access needed: the code is in the image, and the image is public
+permissions: {}
+
+# One run at a time: there is one test account, and the logout at the end of a run ends all its sessions.
+# A second run waits for the first one.
+concurrency:
+  group: e2e
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test (${{ inputs.suite }})
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    # Holds the secrets USER_EMAIL and USER_PASSWORD, and the variable BASE_URL
+    environment: production
+    env:
+      COMMIT: ${{ github.sha }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Get the image of this commit
+        run: |
+          image="ghcr.io/${REPOSITORY,,}:sha-$COMMIT"
+          if ! docker pull --quiet "$image"; then
+            echo "::error::No image for commit $COMMIT. Open a PR for this branch, or wait for its CI build to finish."
+            exit 1
+          fi
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      # `-e NAME` without a value passes the variable on from `env:`, so no secret is in the command line.
+      # --init: stops leftover browser processes. --ipc=host: Chromium needs more shared memory than Docker's default.
+      - name: Run the tests
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          USER_EMAIL: ${{ secrets.USER_EMAIL }}
+          USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
+          NPM_SCRIPT: ${{ inputs.suite == 'smoke' && 'test:smoke' || 'test' }}
+        run: |
+          docker run --rm --init --ipc=host \
+            -e BASE_URL -e USER_EMAIL -e USER_PASSWORD \
+            "$IMAGE" npm run "$NPM_SCRIPT"
