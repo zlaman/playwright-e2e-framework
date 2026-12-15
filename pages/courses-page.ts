@@ -17,7 +17,7 @@ export class CoursesPage {
 
   async goto(): Promise<void> {
     await step('Opening the course list', async () => {
-      await this.page.goto('/manage/courses');
+      await this.page.goto('/manage/courses', { waitUntil: 'domcontentloaded' });
     });
   }
 
@@ -26,6 +26,19 @@ export class CoursesPage {
     return step('Checking whether any course exists', async () => {
       await this.courseTiles.or(this.createFirstCourseButton).first().waitFor();
       return this.courseTiles.first().isVisible();
+    });
+  }
+
+  // The tile of one course: its name, its status ("Draft", "Published") and its actions
+  courseTile(name: string): Locator {
+    return this.courseTiles.filter({ has: this.page.getByRole('heading', { name, exact: true }) });
+  }
+
+  // Shown only when there are no courses; opens the course creator
+  async createFirstCourse(): Promise<void> {
+    await step(`Clicking 'Create a course' button`, async () => {
+      await this.createFirstCourseButton.click();
+      await this.page.waitForURL(/\/hub\/courses\/outline/, { waitUntil: 'domcontentloaded' });
     });
   }
 

@@ -19,6 +19,15 @@ Format: **Decision** – why – alternatives considered.
   changes.
 - **No fixed sleeps.** Web-first assertions retry until the UI reaches the expected state. Only AI generation gets a
   longer, explicit timeout.
+- **Wait for the editor's own "saved" label.** Edits show on screen before they are saved, so a reload right after one
+  could lose it. Page-object methods wait for "Saving..." and then "Last saved" in the top bar, as a user would.
+  "Saving..." shows for only ~0.3 s, so that one check runs on every frame (`page.waitForFunction`); a normal locator
+  wait missed it in 14 of 15 Text block edits. _Alternative:_ wait for the GraphQL response that saves the edit –
+  rejected: it's internal to the app and can change, and the screen already shows the save.
+- **Every test attaches the browser console to the report** (`browser-console.txt`), passed or failed. The app shows
+  its errors as red messages that vanish within seconds and never reach the console, so a small read-only script in
+  each page adds them (`RED MESSAGE: ...`). They don't fail the test; they help explain a failure. The report is public,
+  so the log hides the email and password and cuts URL parameters.
 - **Structural assertions for AI output.** The generated text differs on every run, so tests check its shape (title,
   chapter count, lessons not empty), not its words. Quality of the content is a separate concern (optional LLM evals).
 - **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
@@ -53,7 +62,8 @@ Format: **Decision** – why – alternatives considered.
   a short agreed test plan. A senior SDET decides what is worth automating before writing code.
 - **A found bug stays in the suite as a failing test.** The test checks the expected behaviour, fails while the bug
   exists, and passes by itself once it is fixed. Each bug gets its own test, so it doesn't stop a journey's other
-  checks; the journeys work around it. The report names the bug in the test title and its failure message.
+  checks; the journeys work around it. The report names the bug in the test title and in a `known bug` annotation
+  (a short description, or a ticket link), so a known failure is easy to tell from a new one.
   _Alternative:_ `test.fail()` (Playwright's "expected to fail") keeps the run green and flags the fix when it comes,
   but a green run hides that the product still has the bug. _Trade-off:_ the e2e run stays red while known bugs
   exist, so a reader must check which tests failed: a new failure next to the known ones is the signal.
@@ -118,6 +128,8 @@ Format: **Decision** – why – alternatives considered.
   - **No "wait until the network is quiet"** (`waitForLoadState('networkidle')`): the network never goes quiet, so
     the wait only ends at the timeout. Tests wait for a specific UI state instead (a heading, a button, a URL), or
     for one named app request when needed.
+  - **No waiting for the page's `load` event** in page objects: one slow third-party script can delay it, although the
+    page is usable. They wait for `domcontentloaded`, then for the UI they need.
   - **No "no failed requests" or "no console errors" checks across the page:** third-party calls fail or log errors
     on their own (blocked trackers, timeouts), which would make such checks flaky. Only the app's own requests may be
     checked.

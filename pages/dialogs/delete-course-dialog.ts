@@ -18,7 +18,7 @@ export class DeleteCourseDialog {
   async confirm(): Promise<void> {
     await step('Confirming the course deletion', async () => {
       await this.confirmButton.click();
-      await this.page.waitForURL(/\/manage\/courses\/?$/);
+      await this.page.waitForURL(/\/manage\/courses\/?$/, { waitUntil: 'domcontentloaded' });
     });
   }
 }
