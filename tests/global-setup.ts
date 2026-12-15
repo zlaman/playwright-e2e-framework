@@ -21,18 +21,23 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     // No test timeout applies here, so limit every wait
     page.setDefaultTimeout(30_000);
     const loginPage = new LoginPage(page);
-    await loginPage.goto();
-    await loginPage.signIn(env.userEmail, env.userPassword);
-    await expect(page, 'Login failed: wrong credentials, or a reCAPTCHA challenge?').toHaveURL(/\/manage/, {
-      timeout: 30_000,
-    });
-    await page.context().storageState({ path: authFile });
-  } catch (error) {
-    // When a fill fails, Playwright's error repeats the typed value ("Call log: - fill("<value>")").
-    // The terminal and CI log are public, so hide the email and password before the error is printed.
-    // No `cause`: the original error would be printed too, with the secret in it
-    // eslint-disable-next-line preserve-caught-error
-    throw new Error(hideSecrets(String(error)));
+    try {
+      await loginPage.goto();
+      await loginPage.signIn(env.userEmail, env.userPassword);
+      await expect(page, 'Login failed: wrong credentials, or a reCAPTCHA challenge?').toHaveURL(/\/manage/, {
+        timeout: 30_000,
+      });
+      await page.context().storageState({ path: authFile });
+    } catch (error) {
+      // Nothing is recorded here, so say which page the login stopped on, e.g. a bot check instead of the sign-in form
+      const title = await loginPage.pageTitle().catch(() => 'unknown');
+      const stoppedAt = `Login stopped on the page "${title}": ${page.url()}`;
+      // When a fill fails, Playwright's error repeats the typed value ("Call log: - fill("<value>")").
+      // The terminal and CI log are public, so hide the email, password and URL parameters before the error is printed.
+      // No `cause`: the original error would be printed too, with the secret in it
+      // eslint-disable-next-line preserve-caught-error
+      throw new Error(hideSecrets(`${stoppedAt}\n${String(error)}`));
+    }
   } finally {
     await browser.close();
   }
