@@ -1,7 +1,9 @@
 // Adds playwright-report/ to the GitHub Pages site in site/ (a checkout of the gh-pages branch). Used by e2e.yml:
-//   tsx scripts/build-pages-site.ts --name 12-1 --suite smoke --tag main --result success --url https://...
+//   node scripts/build-pages-site.ts --name 12-1 --suite smoke --tag main --result success --url https://...
+// Uses only Node's own modules, so the job that may write to the repository runs no npm packages. That is also why the
+// import below ends with .ts: plain `node` needs the full file name.
 import { parseArgs } from 'node:util';
-import { addRunToSite } from '../utils/pages-site';
+import { addRunToSite } from '../utils/pages-site.ts';
 
 const { values } = parseArgs({
   options: {
