@@ -43,13 +43,27 @@ Format: **Decision** – why – alternatives considered.
   (`Click getByTestId(...)`) – precise but hard to read for a long journey; `DEBUG=pw:api` – too noisy.
 - **A small TypeScript subset.** Classes, `async`/`await`, simple types, two simple generics (fixtures and `step()`).
   Strict mode on. Readable over clever.
-- **UI for the feature, and for setup and cleanup too.** AI course creation has no API and is what we test, so it is
-  always driven through the UI. The plan was to use an API for cleanup and checks, but Thinkific's public APIs need
-  an API Access Token, which requires a paid plan ("Grow" or above); the free plan has no API section at all. Even
-  then the REST Admin API is read-only for courses, and the public GraphQL API can create and duplicate courses but
-  shows no course delete. The app's own GraphQL requests are internal and undocumented, so tests don't build on them.
-  Setup ("Start from scratch"), checks and cleanup therefore go through the UI. _Future:_ with a paid plan, GraphQL
-  `createCourse` for fast setup and REST `GET /courses/{id}/chapters` for quick checks.
+- **UI for everything we test, API only for the cleanup.** AI course creation has no API and is what we test, so it is
+  always driven through the UI. The plan was to use an API for cleanup and checks, but Thinkific's public APIs need an
+  API Access Token, which requires a paid plan ("Grow" or above); the free plan has no API section at all. Even then
+  the REST Admin API is read-only for courses, and the public GraphQL API can create and duplicate courses but shows
+  no course delete. So setup ("Start from scratch") and checks go through the UI too. The one exception is the cleanup
+  (next point). _Future:_ with a paid plan, GraphQL `createCourse` for fast setup and REST
+  `GET /courses/{id}/chapters` for quick checks.
+- **Trade-off: the cleanup uses Thinkific's private API.** Leftover courses are deleted with the two GraphQL requests
+  that the app's own pages send: one lists the courses, one is what the "Delete course" button sends. They use the
+  logged-in session and need no open page, so they run before the test opens one.
+  - _When it runs:_ before every test; after a test only when it published a course (T10) or with
+    `CLEANUP_AFTER_TEST=true`.
+  - _What we gain_ (full local runs, 2026-12-15): deleting a course takes about 1.5 s (up to 7 s for one built with AI)
+    instead of about 9 s through the UI, and finding nothing to delete 0.2 s instead of 2 s. All cleanups of a run together: 25 s instead of 112 s; the whole
+    run: 3.5 instead of 4.8 minutes. Fewer clicks before each test also means fewer places to fail.
+  - _What we risk:_ the API is undocumented and can change without notice. Then the cleanup stops with the API's answer
+    in the error, and the old UI cleanup is in the git history.
+  - _The limit:_ only the cleanup may use it. Deleting through the UI must stay tested: T9 does it, and T10 at its end.
+  - _Node's `fetch`, not Playwright's `page.request`:_ when a `page.request` call times out, its error lists all request
+    headers, so the login cookies would be in the public log and report (it happened in a local run). Every call is
+    logged with its method, URL, operation, status and time, never with headers.
 - **TypeScript 6.0.3, not the newest 7.x.** TypeScript 7 (the compiler rewritten in Go) is out, but typescript-eslint
   supports only TypeScript < 6.1. We rely on its `no-floating-promises` rule to catch a missing `await`, the most
   common cause of random failures in Playwright TypeScript code. TypeScript doesn't affect test runs (Playwright
@@ -102,9 +116,9 @@ Format: **Decision** – why – alternatives considered.
   or on run order, so tests can run in parallel.
 - **Each test starts from an account with zero courses.** The free plan allows one course at a time, and a leftover
   course (from an earlier test, a failed run or a manual check) would block the course creator. So a fixture first
-  deletes any existing course through the UI (Course settings → Delete course), then the test runs. This is the only
-  option with one account on the free plan. _Alternative:_ cleanup only at the end of each test – a crashed or
-  interrupted test would block every later test and run.
+  deletes any existing course through the API, then the test runs. This is the only option with one account on the
+  free plan. _Alternative:_ cleanup only at the end of each test – a crashed or interrupted test would block every
+  later test and run.
 - **Keep the last test's course by default (`CLEANUP_AFTER_TEST=false`).** It stays as evidence until the next test
   needs the slot; the course URL and the generated outline are also attached to the report. `CLEANUP_AFTER_TEST=true`
   also deletes each test's course at the end of the test, leaving the account empty after the run.
@@ -255,6 +269,9 @@ Format: **Decision** – why – alternatives considered.
   runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in
   git history; `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
   their report online; only this job waits, not the tests. Each run's Summary page links to everything.
+- **A report of a local run on Pages.** Cloudflare's bot check blocks the login from GitHub's machines, so the CI
+  reports show only the blocked login. To show real results, one full run from our own network is published too, with
+  the same cleaning and check, and marked "Local run" in the list.
 - **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
   images and Pages are free. The limits that matter here:
   - Pages site: at most 1 GB. A report with three failed tests measured 102 MB (three traces of 20-42 MB), so 5
@@ -285,13 +302,15 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **Traces are redacted, and the redaction is tested.** After the run, the email, password, cookies and authorization
   headers are replaced with `***` in every trace, also in their URL form (`%40`), in upper or lower case, and inside
   gzip-compressed requests: in a real report the analytics tools sent the email that way, where a plain text search
-  can't see it. Before publishing, a check unpacks the whole report, also the results packed inside `index.html`; if
-  anything is left, it names the file and publishing stops. The check wants every cookie to be `***` instead of
-  searching for the real session cookie, because that one is already deleted after the logout. In Playwright 1.66.0 a
-  trace holds cookies only in its `.network` files (tested with a known cookie); repeat that test when upgrading
-  Playwright. Unit tests with fake data cover both scripts. _Limits:_ text inside screenshots and videos can't be
-  hidden (the account's name is visible), and one advertising request holds a hash of the email. _Tools:_ `fflate`
-  because Node can't read zip files, `tsx` to run the TypeScript scripts.
+  can't see it. The same headers are also hidden where Playwright lists them in the error of a failed request. One
+  more header is hidden: an ad network sends back the visitor's IP address, which after a local run is our own. Before
+  publishing, a check unpacks the whole report, also the results packed inside `index.html`; if anything is left, it
+  names the file and publishing stops. The check wants every cookie to be `***` instead of searching for the real
+  session cookie, because that one is already deleted after the logout. In Playwright 1.66.0 a trace holds cookies
+  only in its `.network` files (tested with a known cookie); repeat that test when upgrading Playwright. Unit tests
+  with fake data cover both scripts. _Limits:_ text inside screenshots and videos can't be hidden (the account's name
+  is visible), and one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip
+  files, `tsx` to run the TypeScript scripts.
 - **Logout after the run.** Published traces may still contain session data; ending the session on the server makes
   it useless. _Limit:_ if a run crashes hard, the session stays valid until it expires.
 - **No secrets in the image or the repo.** `.env` and the saved login state are git- and docker-ignored; secrets are

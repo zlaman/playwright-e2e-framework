@@ -10,12 +10,12 @@ import { join } from 'node:path';
 const runsToKeep = 5;
 
 export type Run = {
-  name: string; // <run number>-<attempt>, e.g. "12-1"
+  name: string; // <run number>-<attempt>, e.g. "12-1"; for a local run e.g. "local-2026-12-15"
   date: string; // when it was published, e.g. "2026-12-15T20:00:00.000Z"
   suite: string;
   tag: string;
   result: string;
-  url: string; // the run on GitHub Actions
+  url: string; // the run on GitHub Actions; empty for a local run
 };
 
 // Adds the report to the site, deletes the oldest runs and rebuilds both index pages
@@ -49,8 +49,15 @@ function readRuns(runsFolder: string): Run[] {
 
 // "4-1" → "Run #4", "4-2" → "Run #4, attempt 2" (the same run started again with "Re-run jobs")
 function runTitle(run: Run): string {
+  if (run.url === '') {
+    return 'Local run';
+  }
   const [number, attempt] = run.name.split('-');
   return attempt === '1' ? `Run #${number}` : `Run #${number}, attempt ${attempt}`;
+}
+
+function runDetails(run: Run): string {
+  return run.url === '' ? "Run on a developer's computer" : `<a href="${run.url}">Run on GitHub</a>`;
 }
 
 function redirectPage(latestRun: Run): string {
@@ -70,7 +77,7 @@ function runsPage(runs: Run[]): string {
   <td>${run.suite}</td>
   <td>${run.tag}</td>
   <td>${run.result}</td>
-  <td><a href="${run.url}">Run on GitHub</a></td>
+  <td>${runDetails(run)}</td>
 </tr>`,
   );
   return `<!doctype html>

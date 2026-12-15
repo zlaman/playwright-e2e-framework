@@ -13,9 +13,14 @@ type NameAndValue = { name: string; value: string };
 type Message = { headers: NameAndValue[]; cookies: NameAndValue[] };
 type NetworkEntry = { snapshot: { request: Message; response: Message } };
 
-const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authorization'];
+// x-proxy-origin: an ad network sends back the visitor's IP address in it, after a local run that is our own
+const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authorization', 'x-proxy-origin'];
 
-// Replaces the email, password, cookies and authorization headers with *** in every trace. Returns the number of traces.
+// When a request made with Playwright's `page.request` fails, the error lists all its headers, e.g. "  - cookie: a=b; c=d".
+// The value ends at the end of the line (in JSON a line break is written as \n) or of the text.
+const headerInErrorText = new RegExp(`- (${secretHeaders.join('|')}): ([^\\r\\n\\\\"<]+)`, 'gi');
+
+// Replaces the email, password, cookies and secret headers with *** in every trace. Returns the number of traces.
 export function hideSecretsInTraces(reportFolder: string, login: Login): number {
   const traces = listFiles(reportFolder).filter((file) => file.endsWith('.zip'));
   for (const trace of traces) {
@@ -47,6 +52,7 @@ function hideInFile(name: string, data: Buffer, login: Login): Buffer {
   if (name.endsWith('.network')) {
     text = hideCookies(text);
   }
+  text = text.replace(headerInErrorText, '- $1: ***');
   return Buffer.from(replaceForms(text, [login.password, login.email].flatMap(formsInFile)), 'latin1');
 }
 
@@ -71,7 +77,10 @@ function findInFile(name: string, data: Buffer, login: Login): string[] {
       .flatMap(cookiesOf)
       .some((cookie) => cookie.value !== '***')
   ) {
-    found.push(`${name}: cookie or authorization header`);
+    found.push(`${name}: cookie or secret header`);
+  }
+  if ([...text.matchAll(headerInErrorText)].some((match) => match[2] !== '***')) {
+    found.push(`${name}: cookie or secret header in an error text`);
   }
   if (name === 'index.html') {
     found.push(...findInZip(name, packedData(text), login));

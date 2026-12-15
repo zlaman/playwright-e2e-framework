@@ -21,7 +21,7 @@ materials exists on this account, so those can't be tested.
 - **1 course per account** (free plan) → tests run one at a time; each starts by deleting any leftover course.
 - **AI output varies** → check structure, never the AI's text; compare preview and created course exactly.
 - **AI only where AI is tested** → other tests use "Start from scratch".
-- **No API on the free plan** → setup, checks and cleanup through the UI.
+- **No public API on the free plan** → setup and checks through the UI; only the cleanup uses the app's internal API.
 - **Published = public; enrolled courses can't be deleted** → never enroll; always delete a published course.
 
 ## Tests

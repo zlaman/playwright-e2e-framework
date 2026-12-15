@@ -88,7 +88,7 @@ test('hides secrets in compressed request bodies', ({}, testInfo) => {
   expect(gunzipSync(readTraceFile(folder, 'body.txt')).toString()).toBe('user: ***');
 });
 
-test('hides cookies and authorization headers, and keeps the other headers', ({}, testInfo) => {
+test('hides cookies and secret headers, and keeps the other headers', ({}, testInfo) => {
   const folder = testInfo.outputDir;
   const request = {
     headers: [
@@ -99,19 +99,41 @@ test('hides cookies and authorization headers, and keeps the other headers', ({}
     cookies: [{ name: 'session', value: 'abc' }],
   };
   const response = {
-    headers: [{ name: 'set-cookie', value: 'session=def' }],
+    headers: [
+      { name: 'set-cookie', value: 'session=def' },
+      { name: 'X-Proxy-Origin', value: '203.0.113.7; def' },
+    ],
     cookies: [{ name: 'session', value: 'def' }],
   };
   const line = JSON.stringify({ type: 'resource-snapshot', snapshot: { request, response } });
   writeReport(folder, { '0-trace.network': strToU8(`${line}\n${line}\n`) });
-  expect(findSecretsInReport(folder, login)).toEqual(['data/trace.zip > 0-trace.network: cookie or authorization header']);
+  expect(findSecretsInReport(folder, login)).toEqual(['data/trace.zip > 0-trace.network: cookie or secret header']);
 
   hideSecretsInTraces(folder, login);
 
   const network = readTraceFile(folder, '0-trace.network').toString();
-  expect(network).not.toMatch(/abc|def/);
+  expect(network).not.toMatch(/abc|def|203/);
   expect(network).toContain('{"name":"accept","value":"text/html"}');
   expect(findSecretsInReport(folder, login)).toEqual([]);
+});
+
+test('finds and hides the headers that Playwright lists in the error of a failed request', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  const error = 'Timeout exceeded.\nCall log:\n  - accept: */*\n  - cookie: session=abc; id=def\n  - authorization: Bearer abc\n';
+  writeReport(folder, { 'test.trace': strToU8(JSON.stringify({ error })), 'error.md': strToU8(error) }, JSON.stringify({ error }));
+  expect(findSecretsInReport(folder, login)).toEqual([
+    'index.html > report.json: cookie or secret header in an error text',
+    'data/trace.zip > test.trace: cookie or secret header in an error text',
+    'data/trace.zip > error.md: cookie or secret header in an error text',
+  ]);
+
+  hideSecretsInTraces(folder, login);
+
+  const hidden = 'Timeout exceeded.\nCall log:\n  - accept: */*\n  - cookie: ***\n  - authorization: ***\n';
+  expect(readTraceFile(folder, 'error.md').toString()).toBe(hidden);
+  expect(JSON.parse(readTraceFile(folder, 'test.trace').toString())).toEqual({ error: hidden });
+  // The results in index.html are only checked, not changed: such a report is not published
+  expect(findSecretsInReport(folder, login)).toEqual(['index.html > report.json: cookie or secret header in an error text']);
 });
 
 test('finds a secret in the results packed inside index.html', ({}, testInfo) => {

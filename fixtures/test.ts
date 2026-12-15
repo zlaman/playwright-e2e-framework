@@ -1,6 +1,7 @@
 // Our `test`: Playwright's test plus page objects and the course cleanup. Tests import `test` and `expect` from here.
-import { test as base, type Page } from '@playwright/test';
+import { test as base } from '@playwright/test';
 import { existsSync } from 'node:fs';
+import { CoursesApi } from '../api/courses-api';
 import { env } from '../config/env';
 import { CourseCreatorPage } from '../pages/course-creator-page';
 import { CourseEditorPage } from '../pages/course-editor-page';
@@ -27,19 +28,6 @@ type Fixtures = {
   alwaysDeleteCourse: boolean;
   zeroCourses: void;
 };
-
-// The free plan allows one course, so a leftover course would block the course creator
-async function deleteAllCourses(page: Page): Promise<void> {
-  const coursesPage = new CoursesPage(page);
-  const courseEditorPage = new CourseEditorPage(page);
-  await coursesPage.goto();
-  while (await coursesPage.hasCourses()) {
-    await coursesPage.openFirstCourse();
-    const settingsDialog = await courseEditorPage.openCourseSettings();
-    const deleteDialog = await settingsDialog.clickDeleteCourse();
-    await deleteDialog.confirm(); // Returns to the course list
-  }
-}
 
 export const test = base.extend<Fixtures>({
   // Runs first for every test (auto): a clear message instead of "Error reading storage state" when the saved
@@ -107,15 +95,18 @@ export const test = base.extend<Fixtures>({
   // A setting, off by default. Tests that publish a course turn it on: test.use({ alwaysDeleteCourse: true })
   alwaysDeleteCourse: [false, { option: true }],
 
-  // Runs for every test (auto): starts it from an account with zero courses.
+  // Runs for every test (auto): starts it from an account with zero courses. The free plan allows one course, so a
+  // leftover one would block the course creator. Deletes through Thinkific's private API, before the test opens a page:
+  // 1.5 s instead of 9 s through the UI (the trade-off is in docs/DECISIONS.md). T9 tests deleting through the UI.
   // With CLEANUP_AFTER_TEST=true or alwaysDeleteCourse it also deletes the test's course at the end, even when the
   // test failed or timed out. Has its own time limit, shared by both deletes, so it doesn't use up the test's time.
   zeroCourses: [
-    async ({ page, alwaysDeleteCourse }, use) => {
-      await deleteAllCourses(page);
+    async ({ context, alwaysDeleteCourse }, use) => {
+      const coursesApi = new CoursesApi(context);
+      await coursesApi.deleteAllCourses();
       await use();
       if (env.cleanupAfterTest || alwaysDeleteCourse) {
-        await deleteAllCourses(page);
+        await coursesApi.deleteAllCourses();
       }
     },
     { auto: true, timeout: 120_000 },

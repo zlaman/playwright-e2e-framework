@@ -54,6 +54,19 @@ test('names the runs as GitHub does, with the attempt only for a re-run', ({}, t
   expect(list).toContain('<a href="4-2/">Run #4, attempt 2</a>');
 });
 
+test('shows a local run without a run number and a link to GitHub', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  mkdirSync(join(folder, 'report'), { recursive: true });
+  const name = 'local-2026-12-15';
+  const run: Run = { name, date: '2026-12-15T10:00:00.000Z', suite: 'regression', tag: '-', result: 'failure', url: '' };
+
+  addRunToSite(join(folder, 'site'), join(folder, 'report'), run);
+
+  const list = readSiteFile(folder, 'runs/index.html');
+  expect(list).toContain(`<a href="${name}/">Local run</a>`);
+  expect(list).toContain("<td>Run on a developer's computer</td>");
+});
+
 test('publishing the same run again replaces its report', ({}, testInfo) => {
   const folder = testInfo.outputDir;
 
