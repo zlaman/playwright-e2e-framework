@@ -19,7 +19,7 @@ export class DashboardPage {
 
   async goto(): Promise<void> {
     await step('Opening the dashboard', async () => {
-      await this.page.goto('/manage');
+      await this.page.goto('/manage', { waitUntil: 'domcontentloaded' });
     });
   }
 

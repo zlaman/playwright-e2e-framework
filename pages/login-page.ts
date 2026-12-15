@@ -18,7 +18,7 @@ export class LoginPage {
 
   async goto(): Promise<void> {
     await step('Opening the sign-in page', async () => {
-      await this.page.goto('/users/sign_in');
+      await this.page.goto('/users/sign_in', { waitUntil: 'domcontentloaded' });
     });
   }
 

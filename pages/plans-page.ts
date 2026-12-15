@@ -14,7 +14,7 @@ export class PlansPage {
 
   async goto(): Promise<void> {
     await step('Opening the Plans page', async () => {
-      await this.page.goto('/manage/subscription');
+      await this.page.goto('/manage/subscription', { waitUntil: 'domcontentloaded' });
     });
   }
 }

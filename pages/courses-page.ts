@@ -17,7 +17,7 @@ export class CoursesPage {
 
   async goto(): Promise<void> {
     await step('Opening the course list', async () => {
-      await this.page.goto('/manage/courses');
+      await this.page.goto('/manage/courses', { waitUntil: 'domcontentloaded' });
     });
   }
 
@@ -38,7 +38,7 @@ export class CoursesPage {
   async createFirstCourse(): Promise<void> {
     await step(`Clicking 'Create a course' button`, async () => {
       await this.createFirstCourseButton.click();
-      await this.page.waitForURL(/\/hub\/courses\/outline/);
+      await this.page.waitForURL(/\/hub\/courses\/outline/, { waitUntil: 'domcontentloaded' });
     });
   }
 

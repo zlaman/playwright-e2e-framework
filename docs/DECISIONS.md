@@ -128,6 +128,8 @@ Format: **Decision** – why – alternatives considered.
   - **No "wait until the network is quiet"** (`waitForLoadState('networkidle')`): the network never goes quiet, so
     the wait only ends at the timeout. Tests wait for a specific UI state instead (a heading, a button, a URL), or
     for one named app request when needed.
+  - **No waiting for the page's `load` event** in page objects: one slow third-party script can delay it, although the
+    page is usable. They wait for `domcontentloaded`, then for the UI they need.
   - **No "no failed requests" or "no console errors" checks across the page:** third-party calls fail or log errors
     on their own (blocked trackers, timeouts), which would make such checks flaky. Only the app's own requests may be
     checked.

@@ -1,4 +1,5 @@
 import type { FrameLocator, Locator, Page } from '@playwright/test';
+import { editAndWaitForSave } from '../utils/edit-and-wait-for-save';
 import { step } from '../utils/step';
 import type { Chapter } from '../types/chapter';
 import { CourseSettingsDialog } from './dialogs/course-settings-dialog';
@@ -12,7 +13,6 @@ export class CourseEditorPage {
   readonly page: Page;
   readonly heading: Locator;
   readonly statusBadge: Locator;
-  readonly lastSavedLabel: Locator;
   readonly courseSettingsButton: Locator;
   readonly previewButton: Locator;
   readonly publishButton: Locator;
@@ -40,8 +40,6 @@ export class CourseEditorPage {
     this.heading = page.getByRole('heading', { level: 1 });
     // "Draft", "Published"
     this.statusBadge = page.getByTestId('product-status-badge');
-    // "Last saved less than a minute ago"
-    this.lastSavedLabel = page.getByText(/^Last saved/);
     this.courseSettingsButton = page.getByTestId('canvas-course-settings-button');
     this.previewButton = page.getByTestId('preview-button-canvas');
     // "Publish" menu. The app renders it twice, one copy hidden. Once published, it becomes "More options".
@@ -71,19 +69,8 @@ export class CourseEditorPage {
     this.previewContent = this.editor.getByTestId('preview-page-content');
   }
 
-  // Does an edit and waits until the top bar shows it was saved: "Saving..." → "Last saved ...".
-  // Edits show on screen before they are saved, so without this a reload could lose them.
-  // "Last saved" alone proves nothing: it is still there from the previous edit. "Saving..." shows for only ~0.3 s,
-  // and a locator checks just every 0.5 s after a while, so waitForFunction looks for it on every frame.
-  private async editAndWaitForSave(edit: () => Promise<void>): Promise<void> {
-    const savingIsShown = () => [...document.querySelectorAll('span')].some((span) => span.textContent === 'Saving...');
-    await Promise.all([this.page.waitForFunction(savingIsShown), edit()]);
-    await this.lastSavedLabel.waitFor();
-  }
-
   async reload(): Promise<void> {
     await step('Reloading the course editor', async () => {
-      // Don't wait for the 'load' event: third-party scripts can delay it. Tests wait for the UI they need.
       await this.page.reload({ waitUntil: 'domcontentloaded' });
     });
   }
@@ -116,7 +103,7 @@ export class CourseEditorPage {
     await step(`Adding chapter '${name}'`, async () => {
       await this.addChapterButton.click();
       await this.chapterNameInput.fill(name);
-      await this.editAndWaitForSave(() => this.chapterNameInput.press('Enter'));
+      await editAndWaitForSave(this.page, () => this.chapterNameInput.press('Enter'));
     });
   }
 
@@ -130,7 +117,7 @@ export class CourseEditorPage {
       await this.chapterActionsButton(name).click();
       await this.renameChapterMenuItem.click();
       await this.chapterNameInput.fill(newName);
-      await this.editAndWaitForSave(() => this.chapterNameInput.press('Enter'));
+      await editAndWaitForSave(this.page, () => this.chapterNameInput.press('Enter'));
     });
   }
 
@@ -161,11 +148,11 @@ export class CourseEditorPage {
   }
 
   async renameLesson(name: string, newName: string): Promise<void> {
-    await this.openLesson(name);
     await step(`Renaming lesson '${name}' to '${newName}'`, async () => {
+      await this.openLesson(name);
       await this.editor.getByRole('button', { name: `Edit lesson title: ${name}`, exact: true }).click();
       await this.lessonTitleInput.fill(newName);
-      await this.editAndWaitForSave(() => this.lessonTitleInput.press('Enter'));
+      await editAndWaitForSave(this.page, () => this.lessonTitleInput.press('Enter'));
       await this.curriculum.getByRole('link', { name: newName, exact: true }).waitFor();
     });
   }
@@ -191,15 +178,15 @@ export class CourseEditorPage {
       await handle.press('Space');
       await pickedUp.waitFor();
       await handle.press('ArrowUp');
-      await this.editAndWaitForSave(() => handle.press('Space'));
+      await editAndWaitForSave(this.page, () => handle.press('Space'));
     });
   }
 
   // Adds a Text block to the open lesson and types the text in it. Both are saved on their own, without a button.
   async addTextBlock(text: string): Promise<void> {
     await step(`Adding a Text block with '${text}'`, async () => {
-      await this.editAndWaitForSave(() => this.addTextBlockButton.click());
-      await this.editAndWaitForSave(() => this.textBlockInput.fill(text));
+      await editAndWaitForSave(this.page, () => this.addTextBlockButton.click());
+      await editAndWaitForSave(this.page, () => this.textBlockInput.fill(text));
     });
   }
 

@@ -36,7 +36,7 @@ export class CourseCreatorPage {
 
   async goto(): Promise<void> {
     await step('Opening the course creator', async () => {
-      await this.page.goto('/hub/courses/outline');
+      await this.page.goto('/hub/courses/outline', { waitUntil: 'domcontentloaded' });
     });
   }
 
@@ -85,7 +85,7 @@ export class CourseCreatorPage {
   async createCourse(): Promise<void> {
     await step(`Clicking 'Create course' button`, async () => {
       await this.createCourseButton.click();
-      await this.page.waitForURL(/\/manage\/courses\/\d+/);
+      await this.page.waitForURL(/\/manage\/courses\/\d+/, { waitUntil: 'domcontentloaded' });
     });
   }
 
@@ -100,14 +100,16 @@ export class CourseCreatorPage {
   async startFromScratch(): Promise<void> {
     await step(`Clicking 'Start from scratch' button`, async () => {
       await this.startFromScratchButton.click();
-      await this.page.waitForURL(/\/manage\/courses\/\d+/);
+      await this.page.waitForURL(/\/manage\/courses\/\d+/, { waitUntil: 'domcontentloaded' });
     });
   }
 
   // Shortcut for tests that need a course but don't test the AI
   async createCourseFromScratch(title: string): Promise<void> {
-    await this.goto();
-    await this.fillTitle(title);
-    await this.startFromScratch();
+    await step(`Creating course '${title}' from scratch`, async () => {
+      await this.goto();
+      await this.fillTitle(title);
+      await this.startFromScratch();
+    });
   }
 }

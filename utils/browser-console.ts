@@ -2,11 +2,11 @@ import type { BrowserContext } from '@playwright/test';
 import { hideSecrets } from './hide-secrets';
 
 // Collects what the browser console shows, in all pages and iframes of the context, plus uncaught errors and the
-// app's red messages. One entry each, e.g. "14:05:31 [error] Failed to load resource: ... (https://example.com/app.js)".
+// app's red messages. One entry each, e.g. "14:05:31 [error] Failed to load resource: ... – https://example.com/app.js".
 // Call it before the context opens a page.
 export async function collectConsole(context: BrowserContext, lines: string[]): Promise<void> {
   context.on('console', (message) => {
-    lines.push(consoleLine(message.type(), `${message.text()} (${message.location().url})`));
+    lines.push(consoleLine(message.type(), `${message.text()} – ${message.location().url}`));
   });
   context.on('weberror', (webError) => {
     lines.push(consoleLine('uncaught error', webError.error().message));
@@ -31,9 +31,9 @@ function logRedMessages(): void {
   new MutationObserver(check).observe(document, { childList: true, subtree: true, characterData: true });
 }
 
-// The report is public: hide the login, and cut URL parameters, which can hold tokens
+// The report is public: hide the login, and cut everything after ? or # in web addresses, which can hold tokens
 function consoleLine(type: string, text: string): string {
   const time = new Date().toISOString().slice(11, 19);
-  const withoutUrlParameters = text.replace(/(https?:\/\/[^\s?]+)\?[^\s)"']*/g, '$1');
+  const withoutUrlParameters = text.replace(/((?:https?|wss?):\/\/[^\s?#]+)[?#][^\s"']*/g, '$1');
   return hideSecrets(`${time} [${type}] ${withoutUrlParameters}`);
 }

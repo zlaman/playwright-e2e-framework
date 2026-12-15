@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { editAndWaitForSave } from '../../utils/edit-and-wait-for-save';
 import { step } from '../../utils/step';
 
 // "Delete chapter" confirmation dialog, opened from a chapter's "…" menu (inside the editor iframe)
@@ -14,10 +15,11 @@ export class DeleteChapterDialog {
     this.confirmButton = this.dialog.getByTestId('confirm-delete-chapter-button');
   }
 
-  // Can't be undone. Also deletes the chapter's lessons.
+  // Can't be undone. Also deletes the chapter's lessons. The dialog closes before the chapter is deleted, so wait for
+  // the save.
   async confirm(): Promise<void> {
     await step('Confirming the chapter deletion', async () => {
-      await this.confirmButton.click();
+      await editAndWaitForSave(this.page, () => this.confirmButton.click());
       await this.dialog.waitFor({ state: 'hidden' });
     });
   }

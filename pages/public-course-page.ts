@@ -18,7 +18,7 @@ export class PublicCoursePage {
   // Returns the HTTP status: 200 while the course is published, 404 once it is deleted
   async goto(slug: string): Promise<number | undefined> {
     return step(`Opening the public page of course '${slug}'`, async () => {
-      const response = await this.page.goto(`/courses/${slug}`);
+      const response = await this.page.goto(`/courses/${slug}`, { waitUntil: 'domcontentloaded' });
       return response?.status();
     });
   }

@@ -17,7 +17,7 @@ export class ChooseProductDialog {
   async chooseCourse(): Promise<void> {
     await step(`Clicking 'Course' button`, async () => {
       await this.courseButton.click();
-      await this.page.waitForURL(/\/hub\/courses\/outline/);
+      await this.page.waitForURL(/\/hub\/courses\/outline/, { waitUntil: 'domcontentloaded' });
     });
   }
 }

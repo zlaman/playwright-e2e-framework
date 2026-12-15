@@ -54,6 +54,18 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
 
+  // Runs for every test (auto), before the browser opens: logs when the test starts and how it ended.
+  // Playwright's list reporter prints a test only when it ends, so the steps before that had no test name.
+  logTestName: [
+    async ({}, use, testInfo) => {
+      const name = testInfo.titlePath.slice(1).join(' › '); // Leave out the file name
+      log(`Starting test: ${name}`);
+      await use();
+      log(`Finished test: ${name} – ${testInfo.status}`);
+    },
+    { auto: true },
+  ],
+
   // Runs for every test (auto): attaches the browser console and the app's red messages to the report, also for
   // passed tests.
   // Defined before zeroCourses, so the log covers the setup and cleanup too.
@@ -83,29 +95,13 @@ export const test = base.extend<Fixtures>({
   plansPage: async ({ page }, use) => {
     await use(new PlansPage(page));
   },
-  // In its own browser context with no login, as an anonymous visitor
+  // As an anonymous visitor: its own browser context with an empty login. Its other settings come from the config.
   publicCoursePage: async ({ browser, browserConsole }, use) => {
-    const context = await browser.newContext({
-      baseURL: env.baseUrl,
-      viewport: { width: 1920, height: 1080 },
-      storageState: { cookies: [], origins: [] },
-    });
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     await collectConsole(context, browserConsole);
     await use(new PublicCoursePage(await context.newPage()));
     await context.close();
   },
-
-  // Runs for every test (auto), before the other fixtures: logs when the test starts and how it ended.
-  // Playwright's list reporter prints a test only when it ends, so the steps before that had no test name.
-  logTestName: [
-    async ({}, use, testInfo) => {
-      const name = testInfo.titlePath.slice(1).join(' › '); // Leave out the file name
-      log(`Starting test: ${name}`);
-      await use();
-      log(`Finished test: ${name} – ${testInfo.status}`);
-    },
-    { auto: true },
-  ],
 
   // Runs for every test (auto): starts it from an account with zero courses.
   // With CLEANUP_AFTER_TEST=true it also deletes the test's course at the end.
