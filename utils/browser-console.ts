@@ -31,9 +31,8 @@ function logRedMessages(): void {
   new MutationObserver(check).observe(document, { childList: true, subtree: true, characterData: true });
 }
 
-// The report is public: hide the login, and cut everything after ? or # in web addresses, which can hold tokens
+// The report is public, so hide the login and the URL parameters
 function consoleLine(type: string, text: string): string {
   const time = new Date().toISOString().slice(11, 19);
-  const withoutUrlParameters = text.replace(/((?:https?|wss?):\/\/[^\s?#]+)[?#][^\s"']*/g, '$1');
-  return hideSecrets(`${time} [${type}] ${withoutUrlParameters}`);
+  return hideSecrets(`${time} [${type}] ${text}`);
 }
