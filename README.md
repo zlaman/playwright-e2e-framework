@@ -101,7 +101,7 @@ Then fill in the values:
 | `HEADLESS`           | Local runs only. `false`: show the browser; `true`: no window. CI is headless. | `false`                       |
 | `WORKERS`            | Optional. Number of parallel workers (default 1: one account, one course)      | `1`                           |
 
-In CI they come from the GitHub environment chosen for the run (`production`): `USER_EMAIL` and `USER_PASSWORD` are
+In CI they come from the GitHub environment chosen for the run (`personal`): `USER_EMAIL` and `USER_PASSWORD` are
 secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
 
 ## Running tests

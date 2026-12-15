@@ -177,7 +177,8 @@ Format: **Decision** – why – alternatives considered.
 ## CI
 
 - **E2E tests run only on request.** `workflow_dispatch` with `suite`, `environment`, `workers` and `shards` inputs (`shards`
-  comes with the report jobs; the only environment so far is `production`). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many PRs a day, and each run
+  comes with the report jobs; the only environment so far is `personal`: our own
+  free school on the live Thinkific site, not a company's production or staging). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many PRs a day, and each run
   uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the product's deploy pipeline
   would call it after each release; we don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test

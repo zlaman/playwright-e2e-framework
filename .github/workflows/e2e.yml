@@ -16,8 +16,8 @@ on:
       environment:
         description: GitHub environment with the site and the test account
         type: choice
-        options: [production]
-        default: production
+        options: [personal]
+        default: personal
       workers:
         description: Tests running at the same time (keep 1 while there is one test account)
         type: number
