@@ -28,8 +28,10 @@ Format: **Decision** – why – alternatives considered.
   its errors as red messages that vanish within seconds and never reach the console, so a small read-only script in
   each page adds them (`RED MESSAGE: ...`). They don't fail the test; they help explain a failure. The report is public,
   so the log hides the email and password and cuts URL parameters.
-- **Structural assertions for AI output.** The generated text differs on every run, so tests check its shape (title,
-  chapter count, lessons not empty), not its words. Quality of the content is a separate concern (optional LLM evals).
+- **UI tests check the app, not the AI's answer.** The generated text differs on every run, so tests check its shape
+  (title, chapter count, no empty names) and that the created course matches the preview, never its words. Whether the
+  text is good is a job for LLM evals. We first checked that a pasted curriculum came back unchanged (T3), but in 2 of 10
+  builds the AI split a lesson or added some, so that test would have failed at random while the app worked.
 - **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
   report and trace show "Clicking 'Build curriculum' button" with the Playwright actions nested inside, and the
   terminal prints the same line, parameter values included, so a running test can be followed locally and in the
@@ -286,7 +288,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **Skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and suggests the
   next step).
 - **Optional LLM evals (Promptfoo).** Tests save each generated course as JSON; a non-blocking step scores it for
-  topic match, duplicates, language and structure.
+  topic match, duplicates, language, structure and whether a pasted curriculum is kept.
 - **Open about AI use.** Built with Claude Code as a pair programmer; every line reviewed and explainable.
 
 ## Challenges

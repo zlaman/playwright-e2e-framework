@@ -19,7 +19,7 @@ materials exists on this account, so those can't be tested.
 ## Constraints
 
 - **1 course per account** (free plan) → tests run one at a time; each starts by deleting any leftover course.
-- **AI output varies** → check structure, not text; compare preview and created course exactly.
+- **AI output varies** → check structure, never the AI's text; compare preview and created course exactly.
 - **AI only where AI is tested** → other tests use "Start from scratch".
 - **No API on the free plan** → setup, checks and cleanup through the UI.
 - **Published = public; enrolled courses can't be deleted** → never enroll; always delete a published course.
@@ -69,7 +69,7 @@ Expect: "Course title is required." and "Curriculum description is required."; b
 
 Expect:
 
-- Preview: title as typed, ≥ 3 chapters, each with ≥ 1 lesson; mentions the topic ("compost").
+- Preview: title as typed, ≥ 3 chapters, each with ≥ 1 lesson; no empty names.
 - Editor: heading "Edit <title>"; curriculum = preview exactly (names and order).
 - Course list: course shown as "Draft".
 - Report: outline JSON and course URL attached.
@@ -83,7 +83,7 @@ Expect:
 
 Expect:
 
-- Preview: all pasted chapters and lessons, in order (case ignored). Extra AI chapters allowed.
+- Preview: same rules as T2. Whether the AI keeps the pasted text is not checked here (see "Not covered").
 - Editor: curriculum = preview exactly.
 
 #### T4 – Rebuild the curriculum
@@ -199,17 +199,17 @@ Cleanup: the delete runs in the fixture teardown, so it happens even if a step f
 
 ## Not covered
 
-| Area                      | Why                                                 |
-| ------------------------- | --------------------------------------------------- |
-| Very long prompts         | No length limit on the page; tests the backend more |
-| Leaving during generation | A build alone never creates a course                |
-| Video, images, quizzes    | Need upload files; leave assets behind              |
-| 25-lesson limit           | Slow to reach; seen once, details not checked       |
-| Enrolling as a learner    | Enrolled course can't be deleted; needs a paid plan |
-| AI text quality           | Job for LLM evaluations, not UI tests               |
-| Visual regression         | AI content changes every run                        |
-| Accessibility scans       | Future addition                                     |
-| Parallel runs             | Need a pool of test accounts                        |
+| Area                      | Why                                                                |
+| ------------------------- | ------------------------------------------------------------------ |
+| Very long prompts         | No length limit on the page; tests the backend more                |
+| Leaving during generation | A build alone never creates a course                               |
+| Video, images, quizzes    | Need upload files; leave assets behind                             |
+| 25-lesson limit           | Slow to reach; seen once, details not checked                      |
+| Enrolling as a learner    | Enrolled course can't be deleted; needs a paid plan                |
+| AI text quality           | Job for LLM evals, not UI tests: on topic? pasted curriculum kept? |
+| Visual regression         | AI content changes every run                                       |
+| Accessibility scans       | Future addition                                                    |
+| Parallel runs             | Need a pool of test accounts                                       |
 
 ## Risks
 
