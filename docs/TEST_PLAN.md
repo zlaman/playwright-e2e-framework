@@ -89,9 +89,12 @@ Expect:
 #### T4 – Rebuild the curriculum
 
 1. Build a curriculum from a description.
-2. Click "Rebuild curriculum"; wait until ready.
+2. Change the title; click "Rebuild curriculum"; wait until ready.
 
-Expect: new outline meets T2's preview rules and differs from the first one.
+Expect:
+
+- Preview: the new title (it changes only after a rebuild); otherwise the same rules as T2.
+- Outline differs from the first one: a user who rebuilds expects something new.
 
 #### T11 – "Start from scratch" uses the typed title (known bug)
 

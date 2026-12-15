@@ -78,19 +78,23 @@ Chapter 3: Serving
   });
 
   test('T4 – rebuild the curriculum', async ({ courseCreatorPage }) => {
-    const title = uniqueName('Composting');
+    const newTitle = uniqueName('Composting, rebuilt');
 
     await courseCreatorPage.goto();
-    await courseCreatorPage.fillTitle(title);
+    await courseCreatorPage.fillTitle(uniqueName('Composting'));
     await courseCreatorPage.fillDescription('A beginner course on composting at home: bins, greens and browns, problems.');
     await courseCreatorPage.generateCurriculum();
     const firstOutline = await courseCreatorPage.previewOutline();
+
+    await courseCreatorPage.fillTitle(newTitle);
     await courseCreatorPage.generateCurriculum();
     const secondOutline = await courseCreatorPage.previewOutline();
 
-    await expect(courseCreatorPage.previewTitle).toHaveText(title);
+    // The preview takes over a new title only when it is rebuilt
+    await expect(courseCreatorPage.previewTitle).toHaveText(newTitle);
     expectCompleteOutline(secondOutline);
-    expect(secondOutline, 'The rebuild gives a new outline').not.toEqual(firstOutline);
+    // Not a check of the AI's text: a user who clicks "Rebuild" expects something new
+    expect(secondOutline, 'The rebuild gives a different outline').not.toEqual(firstOutline);
   });
 
   test('T14 – a second course is blocked on the free plan', async ({ plansPage, courseCreatorPage, coursesPage }) => {

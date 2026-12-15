@@ -32,7 +32,8 @@ Format: **Decision** – why – alternatives considered.
   (title, at least one chapter with a lesson, no empty names) and that the created course matches the preview, never
   its words. Whether the text is good is a job for LLM evals. We first checked that a pasted curriculum came back
   unchanged (T3), but in 2 of 10 builds the AI split a lesson or added some, so that test would have failed at random
-  while the app worked.
+  while the app worked. One comparison stays: after "Rebuild curriculum" the outline must differ from the first one
+  (T4), because that is what a user expects from the button; it doesn't judge the text.
 - **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
   report and trace show "Clicking 'Build curriculum' button" with the Playwright actions nested inside, and the
   terminal prints the same line, parameter values included, so a running test can be followed locally and in the
