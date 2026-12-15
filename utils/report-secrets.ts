@@ -119,7 +119,8 @@ function hideCookies(text: string): string {
 }
 
 function contains(text: string, secret: string): boolean {
-  return formsInFile(secret).some((form) => text.toLowerCase().includes(form.toLowerCase()));
+  const lowerCaseText = text.toLowerCase();
+  return formsInFile(secret).some((form) => lowerCaseText.includes(form.toLowerCase()));
 }
 
 // Some requests are sent compressed (e.g. by analytics tools), so their text isn't readable until unpacked

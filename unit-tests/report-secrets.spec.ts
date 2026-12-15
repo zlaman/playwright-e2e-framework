@@ -40,6 +40,17 @@ test('hides the email and password as written in URLs', ({}, testInfo) => {
   expect(readTraceFile(folder, 'body.txt').toString()).toBe('email=***&password=***');
 });
 
+test('finds and hides the password as written in submitted forms', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  const formLogin = { email: login.email, password: "Fake pass/123!'()*" };
+  writeReport(folder, { 'body.txt': strToU8('password=Fake+pass%2F123%21%27%28%29*&next=1') });
+  expect(findSecretsInReport(folder, formLogin)).toEqual(['data/trace.zip > body.txt: password']);
+
+  hideSecretsInTraces(folder, formLogin);
+
+  expect(readTraceFile(folder, 'body.txt').toString()).toBe('password=***&next=1');
+});
+
 test('hides the email in upper or lower case', ({}, testInfo) => {
   const folder = testInfo.outputDir;
   writeReport(folder, { 'body.txt': strToU8('JANE+TEST@EXAMPLE.COM, Jane%2btest%40example.com') });

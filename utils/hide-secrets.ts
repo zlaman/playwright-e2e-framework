@@ -8,9 +8,11 @@ export function hideSecrets(text: string): string {
   return safeText.replace(/((?:https?|wss?):\/\/[^\s?#]+)[?#][^\s"']*/g, '$1');
 }
 
-// The ways a secret can be written: as it is, as in URLs (@ → %40), and as in JSON (" → \")
+// The ways a secret can be written: as it is, as in URLs (space → %20), as in submitted forms (space → +, ! → %21),
+// and as in JSON (" → \")
 export function secretForms(secret: string): string[] {
-  return [secret, encodeURIComponent(secret), JSON.stringify(secret).slice(1, -1)];
+  const formEncoded = new URLSearchParams({ key: secret }).toString().replace('key=', '');
+  return [secret, encodeURIComponent(secret), formEncoded, JSON.stringify(secret).slice(1, -1)];
 }
 
 // Ignores upper and lower case, because apps often change an email to lower case
