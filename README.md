@@ -106,14 +106,17 @@ secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
 
 ## Running tests
 
-| Command              | What it does                                                |
-| -------------------- | ----------------------------------------------------------- |
-| `npm test`           | Run all tests (regression)                                  |
-| `npm run test:smoke` | Run only the `@smoke` tests                                 |
-| `npm run report`     | Open the HTML report of the last run                        |
-| `npm run typecheck`  | Check the TypeScript types                                  |
-| `npm run lint`       | Lint (e.g. a missing `await`, `waitForTimeout`)             |
-| `npm run format`     | Format all files with Prettier (`format:check` only checks) |
+| Command                       | What it does                                                |
+| ----------------------------- | ----------------------------------------------------------- |
+| `npm test`                    | Run all tests (regression)                                  |
+| `npm run test:smoke`          | Run only the `@smoke` tests                                 |
+| `npm run report`              | Open the HTML report of the last run                        |
+| `npm run report:hide-secrets` | Hide the login and cookies in the report's traces           |
+| `npm run report:check`        | Fail if the report still holds the login or a cookie        |
+| `npm run test:unit`           | Unit tests of our own scripts (fake data, no browser)       |
+| `npm run typecheck`           | Check the TypeScript types                                  |
+| `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)             |
+| `npm run format`              | Format all files with Prettier (`format:check` only checks) |
 
 Any Playwright option can be added after `--`, e.g. `npm test -- --headed` or `npm test -- --repeat-each=10`.
 
@@ -136,6 +139,7 @@ need secrets and don't touch the live site:
 | Lint              | `npm run lint`                                                                                                  |
 | Format            | `npm run format:check`                                                                                          |
 | Test discovery    | `npx playwright test --list`: every test file loads                                                             |
+| Unit tests        | `npm run test:unit`: the scripts that keep secrets out of the report                                            |
 | Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                                    |
 | Docker build      | Builds the test runner image for amd64 and arm64 and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
 
@@ -159,6 +163,9 @@ previous build.
 The workflow doesn't limit parallel runs or workers; the test account does. With one account, start one run at a time with
 1 worker, and don't run tests locally meanwhile: tests delete leftover courses, and the logout at the end of a run ends
 all sessions of the account.
+
+Before a report is shared, run `npm run report:hide-secrets` and then `npm run report:check`: traces record everything the
+browser sends, including cookies and the account's email.
 
 _Coming soon:_ where to find the reports.
 

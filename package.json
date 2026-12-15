@@ -12,7 +12,10 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "test:unit": "playwright test --config playwright.unit.config.ts",
+    "report:hide-secrets": "tsx scripts/hide-report-secrets.ts",
+    "report:check": "tsx scripts/check-report.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -21,7 +24,9 @@
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
     "eslint-plugin-playwright": "^2.12.2",
+    "fflate": "^0.8.4",
     "prettier": "^3.10.2",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.75.0"
   }
