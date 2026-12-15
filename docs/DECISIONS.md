@@ -265,6 +265,8 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   is skipped with a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now (it
   passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an outage,
   make it advisory again.
+  Model: Claude Opus with high effort, set in `review.yml`, because finding subtle bugs matters more than speed with
+  this few PRs. It uses more of the subscription's limit; if that gets in the way, lower the effort or switch to Sonnet.
 - **Skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and suggests the
   next step).
 - **Optional LLM evals (Promptfoo).** Tests save each generated course as JSON; a non-blocking step scores it for
