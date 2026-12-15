@@ -128,6 +128,10 @@ Format: **Decision** – why – alternatives considered.
   step used up the whole test's time (3 minutes in one run, when AI tests still had 180 s). Now it fails within
   seconds and names the step. The course cleanup has its own 120 s, shared by the deletes before and after the test,
   so it doesn't use up the test's time.
+- **No time limit for the whole run in Playwright; the CI job allows 2 hours.** A job stopped by GitHub skips the logout, so
+  its limit is above the worst case: every test failing slowly, twice (about 85 minutes). A normal run takes a few
+  minutes. _Alternative:_ Playwright's `globalTimeout` – rejected: when it is reached, Playwright 1.66 skips
+  `globalTeardown`, so there is no logout (checked with a small test project).
 - **Wait until the course creator's code runs before using it.** The server sends the form ready-made, so it shows a
   moment before its buttons work, and a click made then is lost (seen once in T4; with the page's scripts slowed down
   by 2 s, it happened every time). The page object waits for `next-route-announcer`, an element that Next.js adds once

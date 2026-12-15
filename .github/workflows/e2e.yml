@@ -30,7 +30,9 @@ jobs:
   test:
     name: Test (${{ inputs.suite }})
     runs-on: ubuntu-26.04-arm
-    timeout-minutes: 30
+    # Only a safety net. A job stopped by GitHub skips the logout, so this is above the worst case (about 85 minutes):
+    # 14 tests x 2 attempts x (60 s test + 120 s course cleanup). A normal run takes a few minutes.
+    timeout-minutes: 120
     # Holds the secrets USER_EMAIL and USER_PASSWORD and the variable BASE_URL
     environment: ${{ inputs.environment }}
     env:
