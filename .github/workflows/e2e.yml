@@ -121,7 +121,8 @@ jobs:
       RUN_NAME: ${{ github.run_number }}-${{ github.run_attempt }}
     steps:
       # This job may write to the repository, so it runs no npm packages (a hacked one could misuse that): no `npm ci`, and
-      # the script uses only Node's own modules. The write token isn't saved on disk, only the push step gets it.
+      # the script uses only Node's own modules. Only GitHub's own actions (pinned) and the push step get the write token,
+      # and it isn't saved on disk.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

@@ -245,11 +245,11 @@ Format: **Decision** – why – alternatives considered.
 - **One e2e workflow with two jobs:** `test` (tests, redaction, secret check, zip artifact, run summary) → `publish`
   (Pages). Only `publish` may write; it runs even when tests fail, but only with the workflow from `main`, and it runs
   no npm packages: a hacked one could misuse the write permission. Its script uses only Node's own modules, and only
-  the push step gets the token. The tests, the redaction and the check run in one container, and only a clean report
-  is copied out of it. A cancelled run gives no report: it skips the logout, so its cookies would still work.
-  _Alternatives:_ a separate publish workflow (`workflow_run`) – two files to connect and the report fetched from
-  another run; building the site in a third job – `concurrency` works per job, so two runs could overwrite each
-  other's reports.
+  GitHub's own actions (pinned) and the push step get the token. The tests, the redaction and the check run in one
+  container, and only a clean report is copied out of it. A cancelled run gives no report: it skips the logout, so its
+  cookies would still work. _Alternatives:_ a separate publish workflow (`workflow_run`) – two files to connect and
+  the report fetched from another run; building the site in a third job – `concurrency` works per job, so two runs
+  could overwrite each other's reports.
 - **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history for
   runs with the tag `main`: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5
   runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in

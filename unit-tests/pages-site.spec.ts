@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { addRunToSite, type Run } from '../utils/pages-site';
 
 function publish(folder: string, name: string, hour = 10, reportText = `report ${name}`): void {
@@ -61,4 +62,18 @@ test('publishing the same run again replaces its report', ({}, testInfo) => {
 
   expect(readSiteFile(folder, 'runs/1-1/index.html')).toBe('new');
   expect(readdirSync(join(folder, 'site', 'runs')).sort()).toEqual(['1-1', 'index.html']);
+});
+
+// The publish job has no npm packages, so the script must run with plain `node` (see e2e.yml)
+test('the script runs with plain Node', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  mkdirSync(join(folder, 'playwright-report'), { recursive: true });
+  mkdirSync(join(folder, 'site'));
+  writeFileSync(join(folder, 'playwright-report', 'index.html'), 'report 1-1');
+
+  const script = resolve('scripts/build-pages-site.ts');
+  execFileSync('node', [script, '--name', '1-1', '--suite', 'smoke', '--tag', 'main'], { cwd: folder });
+
+  expect(readSiteFile(folder, 'runs/1-1/index.html')).toBe('report 1-1');
+  expect(readSiteFile(folder, 'runs/index.html')).toContain('<td>smoke</td>');
 });
