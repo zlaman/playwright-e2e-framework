@@ -48,7 +48,7 @@ P0: feature broken without it. P1: important. P2: nice to have. Full suite: ever
 ## Test cases
 
 Tests marked "known bug" (T11, T12, T13) check the expected behaviour and fail until the bug is fixed. Each has a
-`known bug` note in the report.
+`known bug` note in the report. Details, screenshots and videos: [BUG_REPORTS.md](BUG_REPORTS.md).
 
 ### Create a course
 
