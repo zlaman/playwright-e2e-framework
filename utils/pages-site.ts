@@ -93,18 +93,20 @@ function runsPage(runs: Run[]): string {
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>E2E test reports</title>
+<title>Test reports</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 2rem; }
   th, td { padding: 0.5rem 1rem; border-bottom: 1px solid #ccc; text-align: left; }
 </style>
-<h1>E2E test reports</h1>
+<h1>Test reports</h1>
+<h2>Playwright tests</h2>
 <p>The last ${runsToKeep} runs on GitHub and the last local run, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
-<p>The AI's course outlines are checked separately: <a href="../evals/">LLM eval report</a></p>
 <table>
 <tr><th>Report</th><th>Date (UTC)</th><th>Suite</th><th>Image tag</th><th>Result</th><th>Details</th></tr>
 ${rows.join('\n')}
 </table>
+<h2>LLM eval</h2>
+<p><a href="../evals/">Report of the latest run</a></p>
 </html>
 `;
 }
