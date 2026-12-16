@@ -1,7 +1,8 @@
 # Playwright E2E Framework
 
 Playwright + TypeScript end-to-end tests for an AI-powered course creation feature: Page Object Model, CI in GitHub
-Actions with our own Docker image, HTML reports on GitHub Pages.
+Actions with our own Docker image, HTML reports on GitHub Pages. Plus a small [LLM eval](#bonus---llm-eval) (Promptfoo) that checks
+whether the AI's course outlines are on topic.
 
 **Test report:** [latest run](https://zlaman.github.io/playwright-e2e-framework/) ·
 [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/)
@@ -13,7 +14,7 @@ Actions with our own Docker image, HTML reports on GitHub Pages.
 - [Running tests](#running-tests)
 - [Project structure](#project-structure)
 - [CI/CD and reports](#cicd-and-reports)
-- [LLM eval](#llm-eval)
+- [BONUS - LLM eval](#bonus---llm-eval)
 - [Security](#security)
 - [Bugs found](#bugs-found)
 - [Design decisions](#design-decisions)
@@ -173,7 +174,7 @@ npm run test:smoke   # logs in to the site from .env and runs the two smoke test
 | `npm run report:check`        | Fail if the report still holds the login or a cookie        |
 | `npm run report:add-local`    | Clean and check the report, then add it to the Pages site   |
 | `npm run test:unit`           | Unit tests of our own scripts (fake data, no browser)       |
-| `npm run outlines:build`      | Build new AI outlines for the [LLM eval](#llm-eval)         |
+| `npm run outlines:build`      | Build new AI outlines for the [LLM eval](#bonus---llm-eval) |
 | `npm run typecheck`           | Check the TypeScript types                                  |
 | `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)             |
 | `npm run format`              | Format all files with Prettier (`format:check` only checks) |
