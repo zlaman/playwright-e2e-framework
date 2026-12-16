@@ -208,8 +208,8 @@ Format: **Decision** – why – alternatives considered.
   status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
 - **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
-  built and reviewed. `main` is protected by a ruleset: PR required, no force pushes or deletion, linear history,
-  squash merges only (the PR title becomes the Conventional Commit on `main`).
+  built and reviewed. `main` is protected by a ruleset: PR required, all review comments resolved, no force
+  pushes or deletion, linear history, squash merges only (the PR title becomes the Conventional Commit on `main`).
 - **Running e2e tests on PR code: choose the image by its tag.** The run has a `tag` field, `main` by default; `PR-16`
   runs the code of pull request 16. It says directly what is tested. `main` and `PR-<n>` move with every build, so
   right after a push they still point to the previous one: wait for the Docker build first. The log prints the image's
