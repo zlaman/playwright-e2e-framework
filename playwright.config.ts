@@ -27,8 +27,10 @@ export default defineConfig({
     headless: env.isCI ? true : env.headless,
     // Full HD, the same locally and in CI, so layouts (and screenshots) don't depend on the machine
     viewport: { width: 1920, height: 1080 },
-    // One click, fill or wait, and one page load. Without these limits, a stuck step uses up the whole test's time.
+    // Maximum times, not pauses: a step continues as soon as it can. Without them, a stuck step uses up the whole test's time.
+    // One action, e.g. a click: waits until the button is visible and enabled
     actionTimeout: 15_000,
+    // Opening or reloading a page. The page objects wait only for the HTML (domcontentloaded), not for slow analytics scripts.
     navigationTimeout: 30_000,
     trace: env.isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',

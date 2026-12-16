@@ -314,7 +314,15 @@ test (T11, T12, T13).
 
 ## Design decisions
 
-What was chosen and why, with the alternatives considered (long document): [docs/DECISIONS.md](docs/DECISIONS.md).
+What was chosen and why, with the alternatives considered: [docs/DECISIONS.md](docs/DECISIONS.md) (long document). The main
+parts:
+
+- [Flaky tests and retries](docs/DECISIONS.md#reliability-and-flaky-tests): one retry in CI to record a trace; a test that
+  passes only on retry still fails the run.
+- [Parallel runs and sharding](docs/DECISIONS.md#parallel-runs-and-sharding): the tests are ready for parallel runs, but the
+  free plan allows one course per account, so they run on one worker. With a pool of multiple accounts, I would first add
+  workers, and shards only when one machine can't handle more workers.
+- [Challenges](docs/DECISIONS.md#challenges) and [future improvements](docs/DECISIONS.md#future-improvements).
 
 ## How AI was used
 
