@@ -12,7 +12,7 @@ type Result = {
 const results: Result[] = JSON.parse(readFileSync('results.json', 'utf8')).results.results;
 const passed = results.filter((result) => result.success).length;
 
-console.log(`## Course outlines: ${passed} of ${results.length} checks passed\n`);
+console.log(`## Course curricula: ${passed} of ${results.length} checks passed\n`);
 console.log('| Result | Course | What the judge says |');
 console.log('| --- | --- | --- |');
 for (const result of results) {

@@ -22,7 +22,7 @@ export default defineConfig({
     storageState: authFile,
     // getByTestId() finds the app's own test ids (data-qa="...")
     testIdAttribute: 'data-qa',
-    // Full Chromium, also when headless, so headless and headed runs behave the same
+    // The full Chrome for Testing, also when headless, so headless and headed runs behave the same
     channel: 'chromium',
     headless: env.isCI ? true : env.headless,
     // Full HD, the same locally and in CI, so layouts (and screenshots) don't depend on the machine

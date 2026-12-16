@@ -68,7 +68,7 @@ export class CourseCreatorPage {
 
   // Builds (or rebuilds) the outline with AI and waits until it is ready
   async generateCurriculum(): Promise<void> {
-    await step(`Clicking 'Build curriculum' button and waiting for the AI outline`, async () => {
+    await step(`Clicking 'Build curriculum' button and waiting for the AI curriculum`, async () => {
       await this.buildCurriculumButton.click();
       await this.generatingOutline.waitFor();
       await this.buildCurriculumButton.filter({ hasText: 'Rebuild curriculum' }).waitFor({ timeout: aiGenerationTimeout });
@@ -77,7 +77,7 @@ export class CourseCreatorPage {
 
   // The outline shown in the preview, e.g. [{ name: 'Getting started', lessons: ['Choosing a bin', ...] }, ...]
   async previewOutline(): Promise<Chapter[]> {
-    return step('Reading the outline preview', async () => {
+    return step('Reading the curriculum preview', async () => {
       const chapters: Chapter[] = [];
       for (const chapter of await this.previewChapters.all()) {
         const name = await chapter.getByRole('paragraph').innerText();

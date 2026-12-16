@@ -2,7 +2,7 @@
   "name": "course-outline-evals",
   "version": "1.0.0",
   "private": true,
-  "description": "Promptfoo eval: do the AI-generated course outlines fit their title and description?",
+  "description": "Promptfoo eval: do the AI-generated curricula fit their title and description?",
   "license": "MIT",
   "scripts": {
     "eval": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_REMOTE_GENERATION=1 promptfoo eval --no-cache --no-share --no-table --output results.json results.html"

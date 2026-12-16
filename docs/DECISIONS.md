@@ -31,9 +31,9 @@ Format: **Decision** – why – alternatives considered.
 - **UI tests check the app, not the AI's answer.** The generated text differs on every run, so tests check its shape
   (title, at least one chapter with a lesson, no empty names) and that the created course matches the preview, never
   its words. Whether the text is good is a job for the LLM eval (see
-  "AI in the project"). We first checked that a pasted curriculum came back
+  "AI in the project"). I first checked that a pasted curriculum came back
   unchanged (T3), but in 2 of 10 builds the AI split a lesson or added some, so that test would have failed at random
-  while the app worked. One comparison stays: after "Rebuild curriculum" the outline must differ from the first one
+  while the app worked. One comparison stays: after "Rebuild curriculum" the curriculum must differ from the first one
   (T4), because that is what a user expects from the button; it doesn't judge the text.
 - **Page-object methods are named steps, also printed in the terminal.** Each method runs through `step()`: the
   report and trace show "Clicking 'Build curriculum' button" with the Playwright actions nested inside, and the
@@ -44,29 +44,29 @@ Format: **Decision** – why – alternatives considered.
   (`Click getByTestId(...)`) – precise but hard to read for a long journey; `DEBUG=pw:api` – too noisy.
 - **A small TypeScript subset.** Classes, `async`/`await`, simple types, two simple generics (fixtures and `step()`).
   Strict mode on. Readable over clever.
-- **UI for everything we test, API only for the cleanup.** AI course creation has no API and is what we test, so it is
+- **UI for everything under test, API only for the cleanup.** AI course creation has no API and is the tested feature, so it is
   always driven through the UI. The plan was to use an API for cleanup and checks, but Thinkific's public APIs need an
   API Access Token, which requires a paid plan ("Grow" or above); the free plan has no API section at all. Even then
   the REST Admin API is read-only for courses, and the public GraphQL API can create and duplicate courses but shows
   no course delete. So setup ("Start from scratch") and checks go through the UI too. The one exception is the cleanup
   (next point). _Future:_ with a paid plan, GraphQL `createCourse` for fast setup and REST
   `GET /courses/{id}/chapters` for quick checks.
-- **Trade-off: the cleanup uses Thinkific's private API.** Leftover courses are deleted with the two GraphQL requests
-  that the app's own pages send: one lists the courses, one is what the "Delete course" button sends. They use the
+- **Trade-off: the cleanup uses the API that the app's own pages use.** Leftover courses are deleted with two GraphQL requests
+  that these pages send: one lists the courses, one is what the "Delete course" button sends. They use the
   logged-in session and need no open page, so they run before the test opens one.
   - _When it runs:_ before every test; after a test only when it published a course (T10) or with
     `CLEANUP_AFTER_TEST=true`.
-  - _What we gain_ (full local runs, 2026-12-15): deleting a course takes about 1.5 s (up to 7 s for one built with AI)
+  - _The gain_ (full local runs, 2026-12-15): deleting a course takes about 1.5 s (up to 7 s for one built with AI)
     instead of about 9 s through the UI, and finding nothing to delete 0.2 s instead of 2 s. All cleanups of a run together: 25 s instead of 112 s; the whole
     run: 3.5 instead of 4.8 minutes. Fewer clicks before each test also means fewer places to fail.
-  - _What we risk:_ the API is undocumented and can change without notice. Then the cleanup stops with the API's answer
+  - _The risk:_ the API is undocumented and can change without notice. Then the cleanup stops with the API's answer
     in the error, and the old UI cleanup is in the git history.
   - _The limit:_ only the cleanup may use it. Deleting through the UI must stay tested: T9 does it, and T10 at its end.
   - _Node's `fetch`, not Playwright's `page.request`:_ when a `page.request` call times out, its error lists all request
     headers, so the login cookies would be in the public log and report (it happened in a local run). Every call is
     logged with its method, URL, operation, status and time, never with headers.
 - **TypeScript 6.0.3, not the newest 7.x.** TypeScript 7 (the compiler rewritten in Go) is out, but typescript-eslint
-  supports only TypeScript < 6.1. We rely on its `no-floating-promises` rule to catch a missing `await`, the most
+  supports only TypeScript < 6.1. This project relies on its `no-floating-promises` rule to catch a missing `await`, the most
   common cause of random failures in Playwright TypeScript code. TypeScript doesn't affect test runs (Playwright
   compiles test files itself); it is only used for type checks and linting. _Alternative:_ TS 7 for type checks plus
   TS 6 for linting – two versions is confusing, and the speed gain doesn't matter at this size. Upgrade when
@@ -100,9 +100,10 @@ Format: **Decision** – why – alternatives considered.
   (public logs attract spam, and it is half of the login). In a private work repo with a dedicated test account I
   would keep the email as a Variable: easier to see and change, and not really sensitive. Secrets are masked in
   logs only; screenshots may still show it.
-- **Browser: full Chromium.** CI always headless; locally headed by default, `HEADLESS=true` to hide the window.
-  Only full Chromium is installed (no separate headless shell), with `channel: 'chromium'` so headless runs use the
-  real browser too: headless and headed behave the same.
+- **Browser: Chrome for Testing,** Google's build of Chrome for automated tests. CI always headless; locally headed by
+  default, `HEADLESS=true` to hide the window. Playwright installs it under the name `chromium`, here without the
+  separate headless shell. `channel: 'chromium'` makes headless runs use the real browser too: headless and headed
+  behave the same.
 - **Full HD viewport (1920×1080), locally and in CI.** The page layout, screenshots and videos don't depend on the
   machine. Videos are recorded at full HD too (default: scaled down to 800×450, text hard to read); only failed tests
   keep them, so the size cost is small.
@@ -121,7 +122,7 @@ Format: **Decision** – why – alternatives considered.
   free plan. _Alternative:_ cleanup only at the end of each test – a crashed or interrupted test would block every
   later test and run.
 - **Keep the last test's course by default (`CLEANUP_AFTER_TEST=false`).** It stays as evidence until the next test
-  needs the slot; the course URL and the generated outline are also attached to the report. `CLEANUP_AFTER_TEST=true`
+  needs the slot; the course URL and the generated curriculum are also attached to the report. `CLEANUP_AFTER_TEST=true`
   also deletes each test's course at the end of the test, leaving the account empty after the run.
 - **Never enroll, and always delete a published course at the end of its test.** A published course is public and
   free to enroll in by default, and a course with enrollments can't be deleted. One stranger's enrollment would lock
@@ -137,7 +138,7 @@ Format: **Decision** – why – alternatives considered.
 - **Retries: 0 locally, 1 in CI, and flaky fails the build.** A test that passes only on retry is reported as
   "flaky", not "passed", and `--fail-on-flaky-tests` fails the build, so nothing is hidden. The retry exists to
   record a trace (`on-first-retry`; `retain-on-failure` locally). _Alternative:_ no retries at all – no trace of the
-  failure, and network noise on a live site we don't control would fail runs.
+  failure, and network noise on a live site outside my control would fail runs.
 - **Time limits: 60 s per test, 20 s per AI build, 15 s per other action, 30 s per page load.** A normal AI build
   takes 5-6 s, and two builds (T4) still fit in one test. By default Playwright has no limit per action, so one stuck
   step used up the whole test's time (3 minutes in one run, when AI tests still had 180 s). Now it fails within
@@ -174,10 +175,10 @@ Format: **Decision** – why – alternatives considered.
 ## Parallel runs and sharding
 
 - **Parallel by design, 1 worker in practice.** Tests are independent (`fullyParallel: true`, unique data, no order
-  dependency), but they run with **1 worker** (one test at a time) because we have **one test account** and its free
+  dependency), but they run with **1 worker** (one test at a time) because there is **one test account** and its free
   plan allows **only one course at a time**. While a course exists, "Create a course" shows an upgrade popup instead
   of the creator. Two tests running at once would delete each other's course or be blocked by it: random failures.
-  `WORKERS` defaults to 1, locally and in CI.
+  `WORKERS` is a required setting: 1 in `.env.example`, and 1 by default when starting a CI run.
 - **More workers or shards need a pool of test accounts, one account per running worker.** Each worker logs in with
   its own account, so tests never compete for the same course slot. Shards are separate CI machines, so they need
   the same pool. The pool keeps a **`currently_used` flag per account**: a worker claims a free account at start
@@ -198,12 +199,12 @@ Format: **Decision** – why – alternatives considered.
 ## CI
 
 - **E2E tests run only on request.** `workflow_dispatch` with `tag`, `suite`, `environment` and `workers` inputs (the
-  only environment so far is `personal`: our own free school on the live Thinkific site, not a company's production or
+  only environment so far is `personal`: my own free school on the live Thinkific site, not a company's production or
   staging). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many
   PRs a day, and each run uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the
-  product's deploy pipeline would call it after each release; we don't own Thinkific's deploys.
+  product's deploy pipeline would call it after each release; I don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
-  discovery (`playwright test --list`), unit tests for our scripts and the Docker build. Each is a separate required
+  discovery (`playwright test --list`), unit tests for the scripts and the Docker build. Each is a separate required
   status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
 - **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
@@ -216,7 +217,7 @@ Format: **Decision** – why – alternatives considered.
   stays on `main`; another branch is only for testing a change to the workflow itself. _Alternative:_ find the image by
   the selected branch's last commit (`sha-<commit>`) – never outdated, but you choose a branch when you mean a PR. Only
   branches of this repo get an image (see Security for forks).
-- **The pipeline doesn't limit parallel runs or workers; the test account does.** Today we start one run at a time
+- **The pipeline doesn't limit parallel runs or workers; the test account does.** Today I start one run at a time
   with 1 worker, by choice, because two runs on one account would delete each other's course and log each other out.
   With more accounts, the workflow only has to pass them to the tests (each worker needs its own, see "Parallel runs
   and sharding"). _Alternative:_ a `concurrency` group that queues the runs – protects against starting two by
@@ -224,18 +225,18 @@ Format: **Decision** – why – alternatives considered.
 - **`docker run` in a step, not the job's `container:` setting.** The workflow can check first that the image exists and
   say what to do if not, and the same command works on any machine with Docker. _Alternative:_ `container:` – shorter,
   but a missing image fails with Docker's own error before any step runs.
-- **Docker image per commit, used by the e2e run.** One `Dockerfile`: Ubuntu 26.04 + Node 26 → full Chromium →
+- **Docker image per commit, used by the e2e run.** One `Dockerfile`: Ubuntu 26.04 + Node 26 → Chrome for Testing →
   `npm ci` → code, so the layer cache rebuilds only the code on a normal commit. Pushed to `ghcr.io` with tags
   `sha-<commit>` (fixed), `PR-<n>` and `main` (moving). The e2e run never builds: it stops with a clear message if
   there is no image with the chosen tag. The image is the exact code, dependencies and browser that were tested.
   _Alternatives:_ no Docker (runner installs browsers) – simpler, but no reproducible artifact; the official
   Playwright image – twice as big, as it holds
-  all browsers: 1,067 MB compressed against our 516 MB (amd64, measured 2026-12-15).
+  all browsers: 1,067 MB compressed against 516 MB for this image (amd64, measured 2026-12-15).
 - **Base image: Ubuntu 26.04 LTS, pinned exactly** (`ubuntu:resolute-<date>@sha256:...`). Playwright supports it
   (`v1.66.0-resolute` official image). The `26.04` tag moves with every Ubuntu rebuild; the dated tag names the
   build for readers, and the digest guarantees it (tags can be moved, digests can't). Dependabot proposes both when
   Ubuntu publishes a new build. _Alternative:_ 24.04 – older, also
-  supported until 2029; we took 26.04 when Dependabot proposed it, since Playwright already supports it.
+  supported until 2029; I took 26.04 when Dependabot proposed it, since Playwright already supports it.
 - **Multi-platform image (amd64 + arm64), built natively.** Each platform is built on its own runner
   (`ubuntu-26.04` and `ubuntu-26.04-arm`) and pushed as `sha-<commit>-<arch>`; a final job joins them with
   `docker buildx imagetools create` into `sha-<commit>` and `PR-<n>`/`main`, so `docker pull` picks the right
@@ -250,7 +251,7 @@ Format: **Decision** – why – alternatives considered.
   signature and picks the right build for amd64 or arm64. The signing key is checked against a pinned SHA-256, so
   the version and the signer are both fixed. _Alternatives:_ Ubuntu's own `nodejs` package – Node 22
   with npm 9, too old; the official tarball checked against its SHA-256 – works, but needs per-architecture download
-  code; NodeSource's setup script – runs a downloaded script as root. Chromium is installed with
+  code; NodeSource's setup script – runs a downloaded script as root. The browser is installed with
   `npx playwright@<version>` before `npm ci`, so a dependency change doesn't re-download the browser; a build step
   fails if that version differs from `@playwright/test` in `package.json`. Images are pushed only from this repo,
   not from forks or Dependabot PRs (their token can't write packages); those are only built.
@@ -272,7 +273,7 @@ Format: **Decision** – why – alternatives considered.
   git history (so its ruleset blocks only deletion, not force pushes); `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
   their report online; only this job waits, not the tests. Each run's Summary page links to everything.
 - **A report of a local run on Pages.** Cloudflare's bot check blocks the login from GitHub's machines, so the CI
-  reports show only the blocked login. To show real results, one full run from our own network is published too, with
+  reports show only the blocked login. To show real results, one full run from my own network is published too, with
   the same cleaning and check, and marked "Local run" in the list. The last local run always stays; it doesn't count
   toward the 5 runs. One command, `npm run report:add-local`, cleans and checks the report and adds it to the site, so
   the check can't be forgotten; it stops when a secret is left. Pushing stays a manual step, after a look at the site.
@@ -308,7 +309,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   gzip-compressed requests: in a real report the analytics tools sent the email that way, where a plain text search
   can't see it. The same headers are also hidden where Playwright writes them down for a `page.request` call: in its
   error and in the trace's log. One more header is hidden: an ad network sends back the visitor's IP address, which
-  after a local run is our own. Before publishing, a check unpacks the whole report, also the results packed inside
+  after a local run is my own. Before publishing, a check unpacks the whole report, also the results packed inside
   `index.html`; if anything is left, it names the file and publishing stops. The check wants every cookie to be `***`
   instead of searching for the real session cookie, because that one is already deleted after the logout. Tested with
   known cookies in Playwright 1.66.0; repeat that when upgrading. Unit tests with fake data cover both scripts.
@@ -317,10 +318,10 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   one advertising request holds a hash of the email. _Tools:_ `fflate` because Node can't read zip files, `tsx` to run
   the TypeScript scripts.
 - **Trade-off: traces are public.** They are in the reports on Pages and in the workflow artifacts, which anyone with
-  a GitHub account can download from a public repo. We keep them because this is a demo project: a reviewer can open a
+  a GitHub account can download from a public repo. I keep them because this is a demo project: a reviewer can open a
   failed test and follow it step by step, and a failure that happens only in CI can be understood.
   - _The risk:_ a trace records almost everything (page content, requests, headers, third-party traffic). Hiding covers
-    only the places we know, and while building it we found new ones several times. So it can't be guaranteed.
+    only the known places, and while building it I found new ones several times. So it can't be guaranteed.
   - _Why it is acceptable here:_ a free-plan account used for the tests, secrets hidden and checked before publishing,
     the session ended after the run, and only the last 5 CI runs and the last local run on the site.
   - _In a company project:_ no public traces. Keep them in private storage, or publish the report without them (steps,
@@ -339,7 +340,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that
   changes its own workflow file: the action requires `review.yml` to match `main`, so a PR can't change the reviewer's
   prompt, model or tools. Such PRs need extra care from a human reviewer. _Limit:_ the rules in `REVIEW.md` and
-  `CLAUDE.md` are read from the PR itself, so a PR could weaken them for its own review. We accept this: only people
+  `CLAUDE.md` are read from the PR itself, so a PR could weaken them for its own review. I accept this: only people
   with write access get a review, the change is visible in the diff, and the AI review never blocks or approves a
   merge. With more contributors, read both files from `main`.
 - **Test account.** A real setup would use a dedicated test account with the minimum role; here it is the account
@@ -363,45 +364,47 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   findings are numbered, and a person chooses which ones get fixed.
   Opus with high effort, like the PR review, to catch subtle bugs. To save tokens it reads only `REVIEW.md` and
   `CLAUDE.md` as background, not the longer docs.
-- **An LLM eval checks whether the AI's outlines are on topic**, which UI tests can't judge. A script builds 20 outlines
-  through the UI and saves them in `evals/outlines.json`; Promptfoo then asks Claude Haiku about each one: does every
-  chapter and lesson fit the title and description? Pass or fail, with a reason. Building and judging are separate, so
-  the eval needs no browser or login and runs in CI, where Cloudflare blocks our login.
+- **An LLM eval checks whether the AI's curricula are on topic**, which UI tests can't judge. A script builds 20
+  curricula through the UI and saves them in `evals/outlines.json` ("outline" is the app's internal name); Promptfoo
+  then asks Claude Haiku about each one: does every chapter and lesson fit the title and description? Pass or fail,
+  with a reason. Building and judging are separate, so the eval needs no browser or login and runs in CI, where
+  Cloudflare blocks the login.
   - _Result:_ 18 of 20 pass. "Introduction to SQL" fails because a course on reading data also teaches changing it, and
     "The night sky without a telescope" because it teaches binoculars and long-exposure photography.
-  - _Can the judge be trusted?_ Three made-up outlines are wrong on purpose, one of them in a single lesson, and the
+  - _Can the judge be trusted?_ Three made-up curricula are wrong on purpose, one of them in a single lesson, and the
     judge must fail them (`not-llm-rubric`). When the judge itself breaks, these checks fail too, so an outage can't look
-    like a pass. The first rubric didn't say whether extra topics are allowed, and answers on borderline outlines
-    changed between runs. A person decided which outlines should fail, and the rubric now names the reasons to fail and
-    the reasons not to. The 5 borderline outlines were then judged 3 times each: 15 of 15 as the person decided.
+    like a pass. The first rubric didn't say whether extra topics are allowed, and answers on borderline curricula
+    changed between runs. A person decided which curricula should fail, and the rubric now names the reasons to fail and
+    the reasons not to. The 5 borderline curricula were then judged 3 times each: 15 of 15 as the person decided.
     Later, on GitHub, the judge let "The night sky without a telescope" pass once (5 of 6 right), because it overlooked
     the lesson on binoculars. So one run is a hint, not a proof: read the reason before trusting a changed answer.
-    _Limit:_ the rubric was tuned on these same outlines, so new topics may show new gaps.
+    _Limit:_ the rubric was tuned on these same curricula, so new topics may show new gaps.
   - _Why a plain rubric and not Promptfoo's `answer-relevance`:_ that one needs an embedding model, is made for questions
-    and answers, and could miss one wrong lesson in a long outline.
-  - _Its own npm project in `evals/`:_ Promptfoo installs about 1.1 GB, our tests 94 MB. In one `package.json`, every
-    CI job and the Docker image would carry it. The eval also doesn't run in our image: the image is there for the
+    and answers, and could miss one wrong lesson in a long curriculum.
+  - _Its own npm project in `evals/`:_ Promptfoo installs about 1.1 GB, the tests 94 MB. In one `package.json`, every
+    CI job and the Docker image would carry it. The eval also doesn't run in that image: the image is there for the
     browser, and the eval has none. _Alternative:_ npm workspaces – a plain `npm ci` would still install everything.
   - _By hand and not a required check:_ the answer of a model can vary, and it uses the same Claude subscription as the AI
-    review (about 100,000 tokens per run). One outline at a time, to stay clear of the usage limits.
+    review (about 100,000 tokens per run). One curriculum at a time, to stay clear of the usage limits.
   - _The report is on GitHub Pages,_ at `/evals/`, only the latest one. The eval and the e2e tests publish to the same
     branch and each publish replaces it, so both jobs wait in one `concurrency` group. The eval job changes only
     `evals/`. The e2e job changes `runs/` and the start page, and never touches `evals/`.
-  - _What leaves the machine:_ the outlines go to Claude. Sharing and telemetry are off; Promptfoo still sends one
-    "telemetry disabled" message with a random ID and its version, without any of our data.
-  - _The Claude token in CI:_ only the step that runs the eval gets it, not `npm ci`. The judge has no tools, so a text in an
-    outline can't make it read the token. We ran the eval with a fake token and found it in no output file. Still, the
+  - _What leaves the machine:_ the curricula go to Claude. Sharing and telemetry are off; Promptfoo still sends one
+    "telemetry disabled" message with a random ID and its version, without any project data.
+  - _The Claude token in CI:_ only the step that runs the eval gets it, not `npm ci`. The judge has no tools, so a text in a
+    curriculum can't make it read the token. I ran the eval with a fake token and found it in no output file. Still, the
     workflow looks for a token in the results before it publishes them, because GitHub hides secrets only in logs.
-- **Open about AI use.** Built with Claude Code as a pair programmer; every line reviewed and explainable.
+- **Open about AI use.** Claude Code wrote the code and the docs. I explored the app, chose what to test, made the decisions,
+  watched the test runs and reviewed the changes.
 
 ## Challenges
 
 - **One course per account on the free plan.** Found during exploration. It turned a parallel suite into a
   sequential one (1 worker); see "Parallel runs and sharding" for the account pool that would lift it.
-- **Cloudflare blocks the login in CI.** The first runs on GitHub stopped at a page called "Just a moment...". We made the
-  login error name the page it stops on, so the cause is visible at once. We don't try to get around the check: it is the
+- **Cloudflare blocks the login in CI.** The first runs on GitHub stopped at a page called "Just a moment...". I made the
+  login error name the page it stops on, so the cause is visible at once. I don't try to get around the check: it is the
   app's protection. The fix is an exception from the app's team; until then, full runs come from a local machine.
-- **Secrets in public reports.** Traces held cookies, the account's email in several encodings, and our own IP address.
+- **Secrets in public reports.** Traces held cookies, the account's email in several encodings, and my own IP address.
   Each was found by scanning real reports. See "Traces are redacted" and the trade-off below it.
 - **Slow cleanup.** Deleting leftover courses through the UI took 112 s per run; the app's own API does it in 25 s.
 
@@ -410,11 +413,11 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **A pool of test accounts with `currently_used` flags**, to run with several workers and shards (see "Parallel
   runs and sharding"). Each account needs its own login state and its own logout at the end.
 
-- **An eval for pasted curricula:** is the user's own curriculum kept? In the saved outlines, the AI added two chapters to
+- **An eval for pasted curricula:** is the user's own curriculum kept? In the saved curricula, the AI added two chapters to
   both pasted ones. The current eval allows that, because the chapters are on topic. First ask the product team what is
   intended.
 
-- **More Claude Code skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and
+- **More Claude Code skills:** `new-test` (adds a test in this project's style) and `triage-failure` (classifies a failed run and
   suggests the next step).
 
 - **Component classes for the app's UI library widgets.** Thinkific is built on its design system (Chalk), so its

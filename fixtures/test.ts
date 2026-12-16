@@ -1,4 +1,4 @@
-// Our `test`: Playwright's test plus page objects and the course cleanup. Tests import `test` and `expect` from here.
+// The project's `test`: Playwright's test plus page objects and the course cleanup. Tests import `test` and `expect` from here.
 import { test as base } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { CoursesApi } from '../api/courses-api';
@@ -96,7 +96,7 @@ export const test = base.extend<Fixtures>({
   alwaysDeleteCourse: [false, { option: true }],
 
   // Runs for every test (auto): starts it from an account with zero courses. The free plan allows one course, so a
-  // leftover one would block the course creator. Deletes through Thinkific's private API, before the test opens a page:
+  // leftover one would block the course creator. Deletes through the app's own API, before the test opens a page:
   // 1.5 s instead of 9 s through the UI (the trade-off is in docs/DECISIONS.md). T9 tests deleting through the UI.
   // With CLEANUP_AFTER_TEST=true or alwaysDeleteCourse it also deletes the test's course at the end, even when the
   // test failed or timed out. Has its own time limit, shared by both deletes, so it doesn't use up the test's time.

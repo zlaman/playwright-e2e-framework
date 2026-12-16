@@ -1,6 +1,6 @@
-# LLM eval: does each saved AI outline fit its title and description? Claude Haiku decides (see evals/ and docs/DECISIONS.md).
-# Started only by hand and not a required check, so it never blocks a merge. It reads the saved outlines in
-# evals/outlines.json: no browser and no Thinkific login. Runs on the runner itself, not in our Docker image.
+# LLM eval: does each saved AI curriculum fit its title and description? Claude Haiku decides (see evals/ and docs/DECISIONS.md).
+# Started only by hand and not a required check, so it never blocks a merge. It reads the saved curricula in
+# evals/outlines.json: no browser and no Thinkific login. Runs on the runner itself, not in the Docker image.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret, the same one as the AI review.
 name: LLM eval
 
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   eval:
-    name: Course outlines
+    name: Course curricula
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
     outputs:
@@ -29,12 +29,12 @@ jobs:
           cache-dependency-path: evals/package-lock.json
       - run: npm ci
       # Only this step gets the token, not `npm ci`, which runs the install scripts of other packages
-      - name: Judge the outlines
+      - name: Judge the curricula
         id: judge
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: npm run eval
-      # The next steps also run when an outline failed (the step above is red then).
+      # The next steps also run when a curriculum failed (the step above is red then).
       # GitHub hides secrets in the log, but not inside uploaded files. All Claude tokens and keys start with "sk-ant-".
       - name: Check that no Claude token is in the results
         id: check
@@ -56,7 +56,7 @@ jobs:
           name: eval-results
           path: evals/results.*
 
-  # Puts Promptfoo's HTML report on the GitHub Pages site, at /evals/. Also when an outline failed, but only from main:
+  # Puts Promptfoo's HTML report on the GitHub Pages site, at /evals/. Also when a curriculum failed, but only from main:
   # code that isn't merged yet never gets the write permission. Only the latest report stays online.
   publish:
     name: Publish to GitHub Pages

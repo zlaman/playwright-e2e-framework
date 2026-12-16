@@ -11,8 +11,8 @@ The first one may be intended and needs an answer from the product team.
 | [3. A deleted lesson stays in the curriculum, and a reload fails](#bug-3)       | High     | T13  |
 | [4. The only course disappears when archived, and still uses the limit](#bug-4) | High     | –    |
 
-**Environment:** free plan, Chromium 160 (Playwright 1.66.0) on Linux, 1920 × 1080. Last seen on 2026-12-15:
-bugs 1–3 in every full run that day, bug 4 both times we tried it. Other browsers were not checked.
+**Environment:** free plan, Chrome for Testing 160 (Playwright 1.66.0) on Linux, 1920 × 1080. Last seen on 2026-12-15:
+bugs 1–3 in every full run that day, bug 4 both times I tried it. Other browsers were not checked.
 
 **More evidence:** the [test reports](https://zlaman.github.io/playwright-e2e-framework/runs/) → "Local run" has the
 steps, video and trace of each failed test (bugs 1–3).
