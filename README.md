@@ -149,7 +149,7 @@ npm run test:smoke   # logs in to the site from .env and runs the two smoke test
 | `npm run report:add-local`    | Clean and check the report, then add it to the Pages site    |
 | `npm run test:unit`           | Unit tests of the project's scripts (fake data, no browser)  |
 | `npm run outlines:build`      | Build new AI curricula for the [LLM eval](#bonus---llm-eval) |
-| `npm run typecheck`           | Check the TypeScript types                                   |
+| `npm run typecheck`           | Check the TypeScript types, based on `tsconfig.json`         |
 | `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)              |
 | `npm run format`              | Format all files with Prettier (`format:check` only checks)  |
 
@@ -200,7 +200,7 @@ need secrets and don't touch the live site:
 | Docker build      | Builds the test runner image for amd64 and arm64 and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
 
 Pull requests also get an AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
-following [REVIEW.md](REVIEW.md). To get one before opening the PR, see
+following [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md). To get one before opening the PR, see
 [Review your changes before a PR](#review-your-changes-before-a-pr). Dependabot proposes dependency updates weekly.
 
 **E2E tests** run against the live site only when someone starts them ([`e2e.yml`](.github/workflows/e2e.yml)):
@@ -322,14 +322,14 @@ What was chosen and why, with the alternatives considered (long document): [docs
   made the decisions, watched the test runs and reviewed the changes.
 - **Reviewing it:** Claude reviews every pull request, and can review local changes before one (below). It found real
   problems, e.g. an error text that could leak a cookie. Some of its suggestions were wrong, so each one was checked first.
-- **Rules for the AI** are in the repo: [CLAUDE.md](CLAUDE.md) (conventions) and [REVIEW.md](REVIEW.md) (review rules).
+- **Rules for the AI** are in the repo: [CLAUDE.md](CLAUDE.md) (conventions) and [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) (review rules).
 
 ### Review your changes before a PR
 
 In [Claude Code](https://code.claude.com/docs), opened in the project folder, type `/review-changes`. It reviews
 everything that is not on `main` yet, committed or not.
 
-It follows the same rules as the PR review ([REVIEW.md](REVIEW.md)) and lists the problems it finds, most important
+It follows the same rules as the PR review ([AI_REVIEW_RULES.md](AI_REVIEW_RULES.md)) and lists the problems it finds, most important
 first. It runs in a subagent, which doesn't see your chat context, and doesn't change files or run tests. The findings are
 numbered: you choose which ones Claude fixes, e.g. "fix 1 and 3".
 The command is a skill: [`.claude/skills/review-changes/SKILL.md`](.claude/skills/review-changes/SKILL.md).

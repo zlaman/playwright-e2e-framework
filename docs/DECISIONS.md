@@ -339,7 +339,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   wiki, projects and discussions are off: nobody uses them, and strangers can't post there.
 - **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that
   changes its own workflow file: the action requires `review.yml` to match `main`, so a PR can't change the reviewer's
-  prompt, model or tools. Such PRs need extra care from a human reviewer. _Limit:_ the rules in `REVIEW.md` and
+  prompt, model or tools. Such PRs need extra care from a human reviewer. _Limit:_ the rules in `AI_REVIEW_RULES.md` and
   `CLAUDE.md` are read from the PR itself, so a PR could weaken them for its own review. I accept this: only people
   with write access get a review, the change is visible in the diff, and the AI review never blocks or approves a
   merge. With more contributors, read both files from `main`.
@@ -348,7 +348,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 
 ## AI in the project
 
-- **Claude Code PR review** against the project's rules in `CLAUDE.md` / `REVIEW.md`; authenticated with a Claude Pro
+- **Claude Code PR review** against the project's rules in `CLAUDE.md` / `AI_REVIEW_RULES.md`; authenticated with a Claude Pro
   subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job is skipped with
   a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now
   (it passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an
@@ -358,11 +358,11 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   old code every time. So the first review comments on everything, and later ones only on secrets, bugs and workflow
   security. _Limit:_ a convention or readability problem added by a later commit can be missed; ESLint and the human
   review remain for that.
-- **`/review-changes`: the same review before a PR.** A skill that checks local changes against `REVIEW.md`, so problems
+- **`/review-changes`: the same review before a PR.** A skill that checks local changes against `AI_REVIEW_RULES.md`, so problems
   are found before the PR's own AI review. It runs in a subagent, which sees the code but not the conversation that
   wrote it, so it judges the code with fresh eyes. Read only, and started only by hand. The
   findings are numbered, and a person chooses which ones get fixed.
-  Opus with high effort, like the PR review, to catch subtle bugs. To save tokens it reads only `REVIEW.md` and
+  Opus with high effort, like the PR review, to catch subtle bugs. To save tokens it reads only `AI_REVIEW_RULES.md` and
   `CLAUDE.md` as background, not the longer docs.
 - **An LLM eval checks whether the AI's curricula are on topic**, which UI tests can't judge. A script builds 20
   curricula through the UI and saves them in `evals/outlines.json` ("outline" is the app's internal name); Promptfoo

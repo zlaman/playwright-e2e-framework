@@ -1,8 +1,9 @@
-# AI code review of each PR by Claude Code, against the rules in REVIEW.md. A required check for now: it passes when
+# AI code review of each PR by Claude Code, against the rules in AI_REVIEW_RULES.md. A required check for now: it passes when
 # skipped, and its comments don't block merging (see docs/DECISIONS.md).
 # Needs the Claude GitHub App installed on the repo and the CLAUDE_CODE_OAUTH_TOKEN secret (`claude setup-token`).
 # Not reviewed: PRs from forks (skipped by the action), Dependabot PRs (no secrets), and PRs that change this file
-# (the action runs only when this file matches the version on main, so a PR can't rewrite the reviewer's instructions).
+# (the action runs only when this file matches the version on main, so a PR can't change the reviewer's prompt, model or
+# tools. It can change the rules in AI_REVIEW_RULES.md; see "AI reviewer" in docs/DECISIONS.md for why that is accepted).
 name: AI review
 
 on:
@@ -42,7 +43,7 @@ jobs:
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
 
-            Review this pull request. Follow REVIEW.md in the repository root.
+            Review this pull request. Follow AI_REVIEW_RULES.md in the repository root.
           # Only the tools a review needs: read the PR, comment on it. Nothing that edits, pushes or runs code.
           claude_args: |
             --model claude-opus-5-5
