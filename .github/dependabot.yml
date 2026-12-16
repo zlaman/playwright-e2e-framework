@@ -15,6 +15,17 @@ updates:
       - dependency-name: typescript
         versions: ['>=6.1.0']
 
+  # The Promptfoo eval has its own package.json
+  - package-ecosystem: npm
+    directory: /evals
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      evals:
+        patterns: ['*']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

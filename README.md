@@ -1,7 +1,8 @@
 # Playwright E2E Framework
 
 Playwright + TypeScript end-to-end tests for an AI-powered course creation feature: Page Object Model, CI in GitHub
-Actions with our own Docker image, HTML reports on GitHub Pages.
+Actions with our own Docker image, HTML reports on GitHub Pages. Plus a small [LLM eval](#bonus---llm-eval) (Promptfoo) that checks
+whether the AI's course outlines are on topic.
 
 **Test report:** [latest run](https://zlaman.github.io/playwright-e2e-framework/) ·
 [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/)
@@ -13,6 +14,7 @@ Actions with our own Docker image, HTML reports on GitHub Pages.
 - [Running tests](#running-tests)
 - [Project structure](#project-structure)
 - [CI/CD and reports](#cicd-and-reports)
+- [BONUS - LLM eval](#bonus---llm-eval)
 - [Security](#security)
 - [Bugs found](#bugs-found)
 - [Design decisions](#design-decisions)
@@ -172,6 +174,7 @@ npm run test:smoke   # logs in to the site from .env and runs the two smoke test
 | `npm run report:check`        | Fail if the report still holds the login or a cookie        |
 | `npm run report:add-local`    | Clean and check the report, then add it to the Pages site   |
 | `npm run test:unit`           | Unit tests of our own scripts (fake data, no browser)       |
+| `npm run outlines:build`      | Build new AI outlines for the [LLM eval](#bonus---llm-eval) |
 | `npm run typecheck`           | Check the TypeScript types                                  |
 | `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)             |
 | `npm run format`              | Format all files with Prettier (`format:check` only checks) |
@@ -184,19 +187,20 @@ open Testing → Playwright → Setup → **Run global setup**, then run the tes
 
 ## Project structure
 
-| Folder               | What is in it                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `tests/`             | The e2e tests, one file per journey, plus the login before and the logout after a run |
-| `pages/`             | Page objects: one class per screen, with its locators and actions                     |
-| `pages/dialogs/`     | One class per dialog; the page that opens a dialog returns it                         |
-| `fixtures/`          | What every test gets: the page objects and an account without courses                 |
-| `api/`               | Thinkific's internal API, used only to delete leftover courses                        |
-| `config/`            | `env.ts`, the only file that reads environment variables                              |
-| `utils/`, `types/`   | Small helpers (steps, logging, unique names, report tools) and shared types           |
-| `scripts/`           | Clean and check the report, build the GitHub Pages site                               |
-| `unit-tests/`        | Tests of the report tools, with fake data                                             |
-| `docs/`              | Test plan, decisions, bug reports                                                     |
-| `.github/workflows/` | `ci.yml` (checks, Docker image), `e2e.yml` (tests, reports), `review.yml` (AI review) |
+| Folder               | What is in it                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `tests/`             | The e2e tests, one file per journey, plus the login before and the logout after a run                         |
+| `pages/`             | Page objects: one class per screen, with its locators and actions                                             |
+| `pages/dialogs/`     | One class per dialog; the page that opens a dialog returns it                                                 |
+| `fixtures/`          | What every test gets: the page objects and an account without courses                                         |
+| `api/`               | Thinkific's internal API, used only to delete leftover courses                                                |
+| `config/`            | `env.ts`, the only file that reads environment variables                                                      |
+| `utils/`, `types/`   | Small helpers (steps, logging, unique names, report tools) and shared types                                   |
+| `scripts/`           | Clean and check the report, build the GitHub Pages site, build outlines for the eval                          |
+| `unit-tests/`        | Tests of the report tools, with fake data                                                                     |
+| `evals/`             | LLM eval of the AI's outlines: its own npm project with Promptfoo                                             |
+| `docs/`              | Test plan, decisions, bug reports                                                                             |
+| `.github/workflows/` | `ci.yml` (checks, Docker image), `e2e.yml` (tests, reports), `review.yml` (AI review), `evals.yml` (LLM eval) |
 
 ## CI/CD and reports
 
@@ -265,6 +269,35 @@ Traces record everything the browser sends, including cookies and the account's 
 the report before it uploads anything. `npm run report:add-local` does the same. To share a local report in another way, run
 `npm run report:hide-secrets` and `npm run report:check` first. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
 [DECISIONS](docs/DECISIONS.md)).
+
+## BONUS - LLM eval
+
+UI tests check the structure of an AI outline. The eval checks its content: does every chapter and lesson fit the course title
+and description? [Promptfoo](https://www.promptfoo.dev) asks Claude Haiku, which answers pass or fail with a reason.
+
+| File in `evals/`        | What is in it                                                  |
+| ----------------------- | -------------------------------------------------------------- |
+| `topics.json`           | 20 course titles and descriptions                              |
+| `outlines.json`         | The outlines the app's AI built for them                       |
+| `made-up-outlines.json` | 3 outlines that are wrong on purpose: the judge must fail them |
+| `rubric.txt`            | The question for the judge: when to pass and when to fail      |
+| `promptfooconfig.yaml`  | Puts it all together                                           |
+
+```bash
+cd evals
+npm ci           # about 1.1 GB, only needed for the eval
+npm run eval     # about 2 minutes; the judge's reasons are in results.html
+```
+
+It uses your [Claude Code](https://code.claude.com/docs) login. If `ANTHROPIC_API_KEY` is set, that key is used and billed
+instead. On GitHub: Actions → **LLM eval** → **Run workflow**. The run's Summary page
+shows a table with the judge's answer and reason for each outline; `results.html` is in the artifact.
+
+**The run is red when an outline fails.** In the saved outlines 2 of 20 do: the SQL course for reading data also teaches changing
+it, and the course on the night sky without a telescope teaches binoculars and photography.
+
+`npm run outlines:build` in the project root builds the outlines again (about 3 minutes, needs `.env`). It creates no course
+and deletes none, but logs out at the end like a test run.
 
 ## Security
 

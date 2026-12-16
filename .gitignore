@@ -13,6 +13,9 @@ blob-report/
 site/
 playwright/.auth/
 
+# Promptfoo output
+evals/results.*
+
 # Personal working files
 private/
 
