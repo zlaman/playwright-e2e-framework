@@ -1,6 +1,6 @@
 ---
 name: review-changes
-description: Review the local changes against REVIEW.md in a subagent, before opening a PR
+description: Review the local changes against AI_REVIEW_RULES.md in a subagent, before opening a PR
 disable-model-invocation: true
 context: fork
 agent: general-purpose
@@ -12,13 +12,13 @@ disallowed-tools: Edit, Write, NotebookEdit
 Review the changes on this machine that are not on `main` yet. Read only: don't edit files, run the tests (they use the
 live site), commit, push or post anything.
 
-1. Read `REVIEW.md` and `CLAUDE.md`. Don't read the other docs: for a changed one, its diff is enough.
+1. Read `AI_REVIEW_RULES.md` and `CLAUDE.md`. Don't read the other docs: for a changed one, its diff is enough.
 2. Find the changes, committed or not:
    - `git diff --merge-base origin/main` for changed files;
    - `git ls-files --others --exclude-standard` for new files that git doesn't track yet. Read each one in full.
 3. Open other code (page objects, fixtures, helpers) only when you need it to check a finding.
    Never open `.env` or `playwright/.auth/`.
-4. Look for the problems listed in `REVIEW.md`, in that order. For tests, also check that each one does what its title
+4. Look for the problems listed in `AI_REVIEW_RULES.md`, in that order. For tests, also check that each one does what its title
    says, and that it would fail if the feature broke.
 5. Check every finding against the code before you report it. Drop it if you can't say how it would go wrong.
 

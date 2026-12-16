@@ -1,7 +1,7 @@
-# Review rules
+# AI review rules
 
-Rules for reviewing pull requests in this repo, used by the AI reviewer and by humans. The project conventions are
-in [CLAUDE.md](CLAUDE.md) and the reasons behind them in [docs/DECISIONS.md](docs/DECISIONS.md).
+Rules for the AI reviewer: for the review of each pull request and for the `/review-changes` command. The project
+conventions are in [CLAUDE.md](CLAUDE.md) and the reasons behind them in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## What to look for, most important first
 
