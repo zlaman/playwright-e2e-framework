@@ -36,21 +36,51 @@ time, so the tests check its structure, never its exact text. All tests, priorit
 
 ## Local setup
 
-You need Linux, macOS or Windows with WSL2. The commands below are for Ubuntu (including Ubuntu on WSL2).
+Works on **macOS** and on **Windows with WSL2** (Ubuntu inside Windows). On Ubuntu itself, follow the WSL2 steps from
+"In the Ubuntu terminal". Only steps 1 and 4 differ between the systems.
 
-### 1. Windows only: WSL2
+### 1. Prepare the system
 
-Work inside WSL2 with Ubuntu 24.04, and keep the project in the Linux file system (e.g. `~/projects`), not under
-`/mnt/c`: it is much faster.
+**macOS**
 
-To see the browser window during local runs, WSLg must be on. It is on by default on Windows 11; check in WSL:
+1. Install Apple's command line tools, which include Git:
 
-```bash
-echo $DISPLAY    # should print something like :0
-```
+   ```bash
+   xcode-select --install
+   ```
 
-If it prints nothing, add `guiApplications=true` under `[wsl2]` in `%UserProfile%\.wslconfig`, then run
-`wsl --shutdown` in Windows and reopen the WSL terminal.
+2. Make sure the settings file of the terminal exists, because nvm (step 2) adds itself to it:
+
+   ```bash
+   touch ~/.zshrc
+   ```
+
+**Windows with WSL2**
+
+1. In PowerShell, opened as administrator, install Ubuntu. Restart Windows if it asks, then open "Ubuntu" from the Start menu
+   and choose a user name and password:
+
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+
+2. In the Ubuntu terminal, install Git and curl. **All later commands run in this terminal too**, not in PowerShell:
+
+   ```bash
+   sudo apt update && sudo apt install -y git curl
+   ```
+
+3. Keep the project in the Linux file system (e.g. `~/projects`), not under `/mnt/c`: it is much faster.
+4. To see the browser window during local runs, WSLg must be on. It is on by default on Windows 11; check it:
+
+   ```bash
+   echo $DISPLAY    # should print something like :0
+   ```
+
+   If it prints nothing, add `guiApplications=true` under `[wsl2]` in `%UserProfile%\.wslconfig`, then run
+   `wsl --shutdown` in Windows and reopen the Ubuntu terminal.
+
+With VS Code on Windows, install its WSL extension and open the project from the Ubuntu terminal with `code .`.
 
 ### 2. Node.js
 
@@ -81,14 +111,22 @@ npm ci
 
 ### 4. Browser
 
-We use only full Chromium (no separate headless shell). One command downloads it and installs the Linux system
-libraries it needs; it asks for your password because the libraries are installed with `sudo apt-get`:
+We use only full Chromium (no separate headless shell).
+
+**macOS**
+
+```bash
+npx playwright install --no-shell chromium
+```
+
+**Windows with WSL2.** `--with-deps` also installs the Linux system libraries the browser needs. It asks for your password
+because it uses `sudo apt-get`:
 
 ```bash
 npx playwright install --with-deps --no-shell chromium
 ```
 
-Check that the browser starts (a window opens; close it when done):
+**Both:** check that the browser starts (a window opens; close it when done):
 
 ```bash
 npx playwright open https://playwright.dev
@@ -115,6 +153,13 @@ Then fill in the values:
 
 In CI they come from the GitHub environment chosen for the run (`personal`): `USER_EMAIL` and `USER_PASSWORD` are
 secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
+
+### 6. Check the setup
+
+```bash
+npm run test:unit    # no account needed
+npm run test:smoke   # logs in to the site from .env and runs the two smoke tests
+```
 
 ## Running tests
 
