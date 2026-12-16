@@ -183,6 +183,10 @@ the report before it uploads anything. Before you share a local report, do the s
 `npm run report:check`. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
 [DECISIONS](docs/DECISIONS.md)).
 
+## Bugs found
+
+Three bugs in the app, with steps, screenshots and videos: [docs/BUG_REPORTS.md](docs/BUG_REPORTS.md).
+
 ## Design decisions
 
 What was chosen and why, with the alternatives considered: [docs/DECISIONS.md](docs/DECISIONS.md).
