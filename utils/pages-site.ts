@@ -29,8 +29,8 @@ export function addRunToSite(siteFolder: string, reportFolder: string, run: Run)
 
   // Keeps the last runs on GitHub, and the last local run however old it is
   const runs = readRuns(runsFolder);
-  const lastGitHubRuns = runs.filter((run) => run.url !== '').slice(0, runsToKeep);
-  const lastLocalRun = runs.find((run) => run.url === '');
+  const lastGitHubRuns = runs.filter((run) => !isLocalRun(run)).slice(0, runsToKeep);
+  const lastLocalRun = runs.find(isLocalRun);
   const keptRuns = runs.filter((run) => lastGitHubRuns.includes(run) || run === lastLocalRun);
   for (const oldRun of runs.filter((run) => !keptRuns.includes(run))) {
     rmSync(join(runsFolder, oldRun.name), { recursive: true });
@@ -39,6 +39,11 @@ export function addRunToSite(siteFolder: string, reportFolder: string, run: Run)
   writeFileSync(join(siteFolder, 'index.html'), redirectPage(keptRuns[0]));
   // Tells GitHub to serve the files as they are, without building them with Jekyll
   writeFileSync(join(siteFolder, '.nojekyll'), '');
+}
+
+// A run from a developer's computer has no page on GitHub Actions
+function isLocalRun(run: Run): boolean {
+  return run.url === '';
 }
 
 // Last published first, so a re-run of an old run counts as new
@@ -52,7 +57,7 @@ function readRuns(runsFolder: string): Run[] {
 
 // "4-1" → "Run #4", "4-2" → "Run #4, attempt 2" (the same run started again with "Re-run jobs")
 function runTitle(run: Run): string {
-  if (run.url === '') {
+  if (isLocalRun(run)) {
     return 'Local run';
   }
   const [number, attempt] = run.name.split('-');
@@ -60,7 +65,7 @@ function runTitle(run: Run): string {
 }
 
 function runDetails(run: Run): string {
-  return run.url === '' ? "Run on a developer's computer" : `<a href="${run.url}">Run on GitHub</a>`;
+  return isLocalRun(run) ? "Run on a developer's computer" : `<a href="${run.url}">Run on GitHub</a>`;
 }
 
 function redirectPage(latestRun: Run): string {

@@ -228,7 +228,8 @@ Format: **Decision** – why – alternatives considered.
   `sha-<commit>` (fixed), `PR-<n>` and `main` (moving). The e2e run never builds: it stops with a clear message if
   there is no image with the chosen tag. The image is the exact code, dependencies and browser that were tested.
   _Alternatives:_ no Docker (runner installs browsers) – simpler, but no reproducible artifact; the official
-  Playwright image – much bigger than needed. Image size vs. official image: _to be measured_.
+  Playwright image – twice as big, as it holds
+  all browsers: 1,067 MB compressed against our 516 MB (amd64, measured 2026-12-15).
 - **Base image: Ubuntu 26.04 LTS, pinned exactly** (`ubuntu:resolute-<date>@sha256:...`). Playwright supports it
   (`v1.66.0-resolute` official image). The `26.04` tag moves with every Ubuntu rebuild; the dated tag names the
   build for readers, and the digest guarantees it (tags can be moved, digests can't). Dependabot proposes both when
@@ -267,12 +268,13 @@ Format: **Decision** – why – alternatives considered.
 - **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history for
   runs with the tag `main`: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5
   runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in
-  git history; `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
+  git history (so its ruleset blocks only deletion, not force pushes); `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
   their report online; only this job waits, not the tests. Each run's Summary page links to everything.
 - **A report of a local run on Pages.** Cloudflare's bot check blocks the login from GitHub's machines, so the CI
   reports show only the blocked login. To show real results, one full run from our own network is published too, with
   the same cleaning and check, and marked "Local run" in the list. The last local run always stays; it doesn't count
-  toward the 5 runs.
+  toward the 5 runs. One command, `npm run report:add-local`, cleans and checks the report and adds it to the site, so
+  the check can't be forgotten; it stops when a secret is left. Pushing stays a manual step, after a look at the site.
 - **Free-tier limits (public repo, GitHub docs checked 2026-12-13).** Standard runners (x64 and ARM), `ghcr.io`
   images and Pages are free. The limits that matter here:
   - Pages site: at most 1 GB. A report with three failed tests measured 102 MB (three traces of 20-42 MB), so 5
@@ -331,7 +333,8 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   `tj-actions/changed-files` incident); least-privilege `GITHUB_TOKEN` per job; event data and inputs passed through
   `env:`, never directly into `run:` (script injection); `npm ci` from the lockfile with dependency review.
 - **Repo settings.** Ruleset on `main` (see CI), secret scanning with push protection, Dependabot alerts and
-  security updates, private vulnerability reporting, Actions read-only by default, PRs from collaborators only.
+  security updates, private vulnerability reporting, Actions read-only by default, PRs from collaborators only. Issues,
+  wiki, projects and discussions are off: nobody uses them, and strangers can't post there.
 - **AI reviewer** has limited tools (read the diff, comment), doesn't run for forks, and doesn't run on a PR that
   changes its own workflow file: the action requires `review.yml` to match `main`, so a PR can't change the reviewer's
   prompt, model or tools. Such PRs need extra care from a human reviewer. _Limit:_ the rules in `REVIEW.md` and
@@ -359,21 +362,29 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   findings are numbered, and a person chooses which ones get fixed.
   Opus with high effort, like the PR review, to catch subtle bugs. To save tokens it reads only `REVIEW.md` and
   `CLAUDE.md` as background, not the longer docs.
-- **Skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and suggests the
-  next step).
-- **Optional LLM evals (Promptfoo).** Tests save each generated course as JSON; a non-blocking step scores it for
-  topic match, duplicates, language, structure and whether a pasted curriculum is kept.
 - **Open about AI use.** Built with Claude Code as a pair programmer; every line reviewed and explainable.
 
 ## Challenges
 
 - **One course per account on the free plan.** Found during exploration. It turned a parallel suite into a
   sequential one (1 worker); see "Parallel runs and sharding" for the account pool that would lift it.
+- **Cloudflare blocks the login in CI.** The first runs on GitHub stopped at a page called "Just a moment...". We made the
+  login error name the page it stops on, so the cause is visible at once. We don't try to get around the check: it is the
+  app's protection. The fix is an exception from the app's team; until then, full runs come from a local machine.
+- **Secrets in public reports.** Traces held cookies, the account's email in several encodings, and our own IP address.
+  Each was found by scanning real reports. See "Traces are redacted" and the trade-off below it.
+- **Slow cleanup.** Deleting leftover courses through the UI took 112 s per run; the app's own API does it in 25 s.
 
 ## Future improvements
 
 - **A pool of test accounts with `currently_used` flags**, to run with several workers and shards (see "Parallel
   runs and sharding"). Each account needs its own login state and its own logout at the end.
+
+- **LLM evals (Promptfoo)** for the quality of the generated curriculum, which UI tests can't judge: is it on topic, is a
+  pasted curriculum kept? A separate, non-blocking check.
+
+- **More Claude Code skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and
+  suggests the next step).
 
 - **Component classes for the app's UI library widgets.** Thinkific is built on its design system (Chalk), so its
   selects, text fields and modals share one structure. A small class per widget that takes a root locator (like

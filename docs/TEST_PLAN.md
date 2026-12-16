@@ -216,7 +216,7 @@ Cleanup: the delete runs in the fixture teardown, so it happens even if a step f
 
 ## Risks
 
-- **reCAPTCHA at login** may challenge CI runs → fall back to local / on-demand runs.
+- **Bot check at login** (happened: Cloudflare blocks GitHub's machines) → full runs from a local machine.
 - **Published course is public during T10** → an enrollment in those seconds would block deletion.
 - **Slow AI** → own 20 s timeout, clear failure.
 - **UI changes** → locators only in page objects.

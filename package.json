@@ -14,7 +14,8 @@
     "report": "playwright show-report",
     "test:unit": "playwright test --config playwright.unit.config.ts",
     "report:hide-secrets": "tsx scripts/hide-report-secrets.ts",
-    "report:check": "tsx scripts/check-report.ts"
+    "report:check": "tsx scripts/check-report.ts",
+    "report:add-local": "tsx scripts/add-local-report.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

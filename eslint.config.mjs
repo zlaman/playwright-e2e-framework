@@ -3,8 +3,18 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import playwright from 'eslint-plugin-playwright';
 import tseslint from 'typescript-eslint';
 
+// A dialog object comes only from the page method that opens it, e.g. openCourseSettings()
+const noDialogImports = {
+  group: ['**/pages/dialogs/*'],
+  message: 'Get dialogs from the page method that opens them, e.g. openCourseSettings().',
+};
+const noApiImports = {
+  group: ['**/api/*'],
+  message: 'Only the cleanup in fixtures/ uses the API. Tests go through the UI.',
+};
+
 export default defineConfig([
-  globalIgnores(['playwright-report/', 'test-results/', 'blob-report/', 'private/']),
+  globalIgnores(['playwright-report/', 'test-results/', 'blob-report/', 'site/', 'private/']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {
@@ -20,21 +30,12 @@ export default defineConfig([
     },
   },
   {
-    // A dialog object comes only from the page method that opens it, e.g. openCourseSettings()
-    files: ['tests/**/*.ts', 'fixtures/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/pages/dialogs/*'],
-              message: 'Get dialogs from the page method that opens them, e.g. openCourseSettings().',
-            },
-          ],
-        },
-      ],
-    },
+    files: ['fixtures/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [noDialogImports] }] },
+  },
+  {
+    files: ['tests/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [noDialogImports, noApiImports] }] },
   },
   {
     ...playwright.configs['flat/recommended'],

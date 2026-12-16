@@ -3,8 +3,6 @@
 Playwright + TypeScript end-to-end tests for an AI-powered course creation feature: Page Object Model, CI in GitHub
 Actions with our own Docker image, HTML reports on GitHub Pages.
 
-> Work in progress. Sections marked _Coming soon_ are filled in as the framework is built.
-
 **Test report:** [latest run](https://zlaman.github.io/playwright-e2e-framework/) ·
 [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/)
 
@@ -15,31 +13,74 @@ Actions with our own Docker image, HTML reports on GitHub Pages.
 - [Running tests](#running-tests)
 - [Project structure](#project-structure)
 - [CI/CD and reports](#cicd-and-reports)
+- [Security](#security)
+- [Bugs found](#bugs-found)
 - [Design decisions](#design-decisions)
 - [How AI was used](#how-ai-was-used)
 - [License](#license)
 
 ## What is tested
 
-_Coming soon:_ the critical user journeys of AI course creation, chosen after manual exploration of the feature.
+The app is Thinkific's AI course creator. After exploring it by hand, we chose four user journeys (14 tests):
+
+| Journey                     | What the tests check                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| Create a course             | With AI from a description or a pasted curriculum, rebuild, empty form, free plan limit |
+| Update a course             | Rename it; add, rename, reorder and delete chapters and lessons; text content           |
+| Publish and access a course | A visitor can open the published course                                                 |
+| Delete a course             | It is gone, and a new one can be created                                                |
+
+Three tests (T11, T12, T13) fail on purpose: each one shows a [bug we found](docs/BUG_REPORTS.md). AI output changes every
+time, so the tests check its structure, never its exact text. All tests, priorities and what is left out:
+[docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
 ## Local setup
 
-You need Linux, macOS or Windows with WSL2. The commands below are for Ubuntu (including Ubuntu on WSL2).
+Works on **macOS** and on **Windows with WSL2** (Ubuntu inside Windows). On Ubuntu itself, follow the WSL2 steps from
+"In the Ubuntu terminal". Only steps 1 and 4 differ between the systems.
 
-### 1. Windows only: WSL2
+### 1. Prepare the system
 
-Work inside WSL2 with Ubuntu 24.04, and keep the project in the Linux file system (e.g. `~/projects`), not under
-`/mnt/c`: it is much faster.
+**macOS**
 
-To see the browser window during local runs, WSLg must be on. It is on by default on Windows 11; check in WSL:
+1. Install Apple's command line tools, which include Git:
 
-```bash
-echo $DISPLAY    # should print something like :0
-```
+   ```bash
+   xcode-select --install
+   ```
 
-If it prints nothing, add `guiApplications=true` under `[wsl2]` in `%UserProfile%\.wslconfig`, then run
-`wsl --shutdown` in Windows and reopen the WSL terminal.
+2. Make sure the settings file of the terminal exists, because nvm (step 2) adds itself to it:
+
+   ```bash
+   touch ~/.zshrc
+   ```
+
+**Windows with WSL2**
+
+1. In PowerShell, opened as administrator, install Ubuntu. Restart Windows if it asks, then open "Ubuntu" from the Start menu
+   and choose a user name and password:
+
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+
+2. In the Ubuntu terminal, install Git and curl. **All later commands run in this terminal too**, not in PowerShell:
+
+   ```bash
+   sudo apt update && sudo apt install -y git curl
+   ```
+
+3. Keep the project in the Linux file system (e.g. `~/projects`), not under `/mnt/c`: it is much faster.
+4. To see the browser window during local runs, WSLg must be on. It is on by default on Windows 11; check it:
+
+   ```bash
+   echo $DISPLAY    # should print something like :0
+   ```
+
+   If it prints nothing, add `guiApplications=true` under `[wsl2]` in `%UserProfile%\.wslconfig`, then run
+   `wsl --shutdown` in Windows and reopen the Ubuntu terminal.
+
+With VS Code on Windows, install its WSL extension and open the project from the Ubuntu terminal with `code .`.
 
 ### 2. Node.js
 
@@ -70,14 +111,22 @@ npm ci
 
 ### 4. Browser
 
-We use only full Chromium (no separate headless shell). One command downloads it and installs the Linux system
-libraries it needs; it asks for your password because the libraries are installed with `sudo apt-get`:
+We use only full Chromium (no separate headless shell).
+
+**macOS**
+
+```bash
+npx playwright install --no-shell chromium
+```
+
+**Windows with WSL2.** `--with-deps` also installs the Linux system libraries the browser needs. It asks for your password
+because it uses `sudo apt-get`:
 
 ```bash
 npx playwright install --with-deps --no-shell chromium
 ```
 
-Check that the browser starts (a window opens; close it when done):
+**Both:** check that the browser starts (a window opens; close it when done):
 
 ```bash
 npx playwright open https://playwright.dev
@@ -105,6 +154,13 @@ Then fill in the values:
 In CI they come from the GitHub environment chosen for the run (`personal`): `USER_EMAIL` and `USER_PASSWORD` are
 secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
 
+### 6. Check the setup
+
+```bash
+npm run test:unit    # no account needed
+npm run test:smoke   # logs in to the site from .env and runs the two smoke tests
+```
+
 ## Running tests
 
 | Command                       | What it does                                                |
@@ -114,6 +170,7 @@ secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
 | `npm run report`              | Open the HTML report of the last run                        |
 | `npm run report:hide-secrets` | Hide the login and cookies in the report's traces           |
 | `npm run report:check`        | Fail if the report still holds the login or a cookie        |
+| `npm run report:add-local`    | Clean and check the report, then add it to the Pages site   |
 | `npm run test:unit`           | Unit tests of our own scripts (fake data, no browser)       |
 | `npm run typecheck`           | Check the TypeScript types                                  |
 | `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)             |
@@ -127,7 +184,19 @@ open Testing → Playwright → Setup → **Run global setup**, then run the tes
 
 ## Project structure
 
-_Coming soon._
+| Folder               | What is in it                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `tests/`             | The e2e tests, one file per journey, plus the login before and the logout after a run |
+| `pages/`             | Page objects: one class per screen, with its locators and actions                     |
+| `pages/dialogs/`     | One class per dialog; the page that opens a dialog returns it                         |
+| `fixtures/`          | What every test gets: the page objects and an account without courses                 |
+| `api/`               | Thinkific's internal API, used only to delete leftover courses                        |
+| `config/`            | `env.ts`, the only file that reads environment variables                              |
+| `utils/`, `types/`   | Small helpers (steps, logging, unique names, report tools) and shared types           |
+| `scripts/`           | Clean and check the report, build the GitHub Pages site                               |
+| `unit-tests/`        | Tests of the report tools, with fake data                                             |
+| `docs/`              | Test plan, decisions, bug reports                                                     |
+| `.github/workflows/` | `ci.yml` (checks, Docker image), `e2e.yml` (tests, reports), `review.yml` (AI review) |
 
 ## CI/CD and reports
 
@@ -178,10 +247,52 @@ all sessions of the account.
   git push origin "$(git commit-tree "$(git hash-object -w -t tree /dev/null)" -m "Empty Pages site")":refs/heads/gh-pages
   ```
 
+**Known limit:** Cloudflare's bot check blocks the login from GitHub's machines, so the e2e runs there stop at the login
+("Just a moment..."). That is why the list also has a "Local run" with the real results. To publish a newer one:
+
+```bash
+npm test
+git clone --depth 1 --branch gh-pages https://github.com/zlaman/playwright-e2e-framework.git site
+npm run report:add-local -- --suite regression --result failure   # or success
+python3 -m http.server 8099 --bind 127.0.0.1 -d site              # look at it first: http://localhost:8099
+cd site && git checkout --orphan new-site && git add --all
+git commit -m "Report of a local run" && git push --force-with-lease origin new-site:gh-pages
+```
+
+If the push is refused, a CI run has published a report in the meantime: delete `site/` and start again from the clone.
+
 Traces record everything the browser sends, including cookies and the account's email. The workflow hides these and checks
-the report before it uploads anything. Before you share a local report, do the same: `npm run report:hide-secrets`, then
-`npm run report:check`. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
+the report before it uploads anything. `npm run report:add-local` does the same. To share a local report in another way, run
+`npm run report:hide-secrets` and `npm run report:check` first. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
 [DECISIONS](docs/DECISIONS.md)).
+
+## Security
+
+This repo is public on GitHub, and so are its logs, Docker image and test reports. That is why we took extra measures.
+
+**In the code and the workflows:**
+
+- **Secrets stay out of the code.** They are in a git-ignored `.env` locally and in GitHub environment secrets in CI, never
+  in the Docker image.
+- **The login is never recorded:** no trace, video or screenshot. Each run ends with a logout, so a leaked session cookie
+  would no longer work.
+- **Reports are cleaned and checked before they are published.** The email, password and cookies are hidden in the traces,
+  and a report that still holds one is not published.
+- **Workflows have only the rights they need.** Third-party actions are pinned to an exact commit, and new dependencies are
+  checked for known vulnerabilities.
+
+**In the GitHub settings:**
+
+- **Only collaborators can open pull requests.** Code from a fork never gets the secrets, and starting the e2e tests needs
+  write access.
+- **`main` is protected:** changes only through a pull request with passing checks and resolved comments, no force push, no
+  deletion. The `gh-pages` branch with the reports can't be deleted either.
+- **Secret scanning with push protection** blocks a push that contains a known type of secret.
+- **Dependabot** reports vulnerable dependencies and opens pull requests that update them.
+- **Workflow tokens are read-only by default;** a job that needs to write has to ask for it.
+- **Security problems can be reported privately.** Issues, wiki and discussions are switched off.
+
+Details and limits: [DECISIONS, "Security"](docs/DECISIONS.md#security).
 
 ## Bugs found
 
@@ -193,6 +304,12 @@ What was chosen and why, with the alternatives considered: [docs/DECISIONS.md](d
 
 ## How AI was used
 
+- **Building it:** with Claude Code as a pair programmer. It wrote drafts of the code and docs; a person explored the app,
+  made the decisions, watched the test runs and reviewed every change.
+- **Reviewing it:** Claude reviews every pull request, and can review local changes before one (below). It found real
+  problems, e.g. an error text that could leak a cookie. Some of its suggestions were wrong, so each one was checked first.
+- **Rules for the AI** are in the repo: [CLAUDE.md](CLAUDE.md) (conventions) and [REVIEW.md](REVIEW.md) (review rules).
+
 ### Review your changes before a PR
 
 In [Claude Code](https://code.claude.com/docs), opened in the project folder, type `/review-changes`. It reviews
@@ -202,8 +319,6 @@ It follows the same rules as the PR review ([REVIEW.md](REVIEW.md)) and lists th
 first. It runs in a subagent, which doesn't see your chat, and doesn't change files or run tests. The findings are
 numbered: you choose which ones Claude fixes, e.g. "fix 1 and 3".
 The command is a skill: [`.claude/skills/review-changes/SKILL.md`](.claude/skills/review-changes/SKILL.md).
-
-_Coming soon:_ the other uses of AI in this project.
 
 ## License
 
