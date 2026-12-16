@@ -208,8 +208,8 @@ Format: **Decision** – why – alternatives considered.
   status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
 - **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
-  built and reviewed. `main` is protected by a ruleset: PR required, no force pushes or deletion, linear history,
-  squash merges only (the PR title becomes the Conventional Commit on `main`).
+  built and reviewed. `main` is protected by a ruleset: PR required, all review comments resolved, no force
+  pushes or deletion, linear history, squash merges only (the PR title becomes the Conventional Commit on `main`).
 - **Running e2e tests on PR code: choose the image by its tag.** The run has a `tag` field, `main` by default; `PR-16`
   runs the code of pull request 16. It says directly what is tested. `main` and `PR-<n>` move with every build, so
   right after a push they still point to the previous one: wait for the Docker build first. The log prints the image's
@@ -350,9 +350,10 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 
 - **Claude Code PR review** against the project's rules in `CLAUDE.md` / `AI_REVIEW_RULES.md`; authenticated with a Claude Pro
   subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job is skipped with
-  a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now
-  (it passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an
-  outage, make it advisory again. Model: Claude Opus with high effort, set in `review.yml`, because finding subtle
+  a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now:
+  it passes when skipped and also when it finds problems, but `main` requires every inline comment to be resolved, so a
+  person has to look at each one before merging. If the check itself fails, e.g. on usage limits or an outage, make it
+  advisory again. Model: Claude Opus with high effort, set in `review.yml`, because finding subtle
   bugs matters more than speed with this few PRs. It uses more of the subscription's limit; if that gets in the way,
   lower the effort or switch to Sonnet. Each push starts a new review of the whole PR, and it can find new points in
   old code every time. So the first review comments on everything, and later ones only on secrets, bugs and workflow

@@ -203,6 +203,14 @@ Pull requests also get an AI code review by Claude Code ([`review.yml`](.github/
 following [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md). To get one before opening the PR, see
 [Review your changes before a PR](#review-your-changes-before-a-pr). Dependabot proposes dependency updates weekly.
 
+Three sample pull requests have problems on purpose, to show what the checks and the AI review catch. They are never merged:
+
+| Sample PR                                                                     | What it shows                                                                                |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [#32 Code checks](https://github.com/zlaman/playwright-e2e-framework/pull/32) | Compile, Lint and Format fail: a wrong type, a missing `await`, bad formatting               |
+| [#33 Unit tests](https://github.com/zlaman/playwright-e2e-framework/pull/33)  | Unit tests fail: an email in capital letters would no longer be hidden in the reports        |
+| [#34 AI review](https://github.com/zlaman/playwright-e2e-framework/pull/34)   | All checks pass, but Claude finds a flaky test; its comments must be resolved before merging |
+
 **E2E tests** run against the live site only when someone starts them ([`e2e.yml`](.github/workflows/e2e.yml)):
 Actions → **E2E tests** → **Run workflow**. Keep the branch on `main` and fill in:
 
