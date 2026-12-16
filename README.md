@@ -211,8 +211,10 @@ git clone --depth 1 --branch gh-pages https://github.com/zlaman/playwright-e2e-f
 npm run report:add-local -- --suite regression --result failure   # or success
 python3 -m http.server 8099 --bind 127.0.0.1 -d site              # look at it first: http://localhost:8099
 cd site && git checkout --orphan new-site && git add --all
-git commit -m "Report of a local run" && git push --force origin new-site:gh-pages
+git commit -m "Report of a local run" && git push --force-with-lease origin new-site:gh-pages
 ```
+
+If the push is refused, a CI run has published a report in the meantime: delete `site/` and start again from the clone.
 
 Traces record everything the browser sends, including cookies and the account's email. The workflow hides these and checks
 the report before it uploads anything. `npm run report:add-local` does the same. To share a local report in another way, run
@@ -239,7 +241,7 @@ This repo is public on GitHub, and so are its logs, Docker image and test report
 - **Only collaborators can open pull requests.** Code from a fork never gets the secrets, and starting the e2e tests needs
   write access.
 - **`main` is protected:** changes only through a pull request with passing checks and resolved comments, no force push, no
-  deletion.
+  deletion. The `gh-pages` branch with the reports can't be deleted either.
 - **Secret scanning with push protection** blocks a push that contains a known type of secret.
 - **Dependabot** reports vulnerable dependencies and opens pull requests that update them.
 - **Workflow tokens are read-only by default;** a job that needs to write has to ask for it.

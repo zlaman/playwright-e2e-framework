@@ -268,7 +268,7 @@ Format: **Decision** – why – alternatives considered.
 - **Reports in two places.** The zip artifact on every run (90 days, for debugging) and GitHub Pages with history for
   runs with the tag `main`: a `gh-pages` branch in the same repo with `/runs/<run>-<attempt>/`, an index of the last 5
   runs, and `/` redirecting to the latest. The branch is force-pushed as a single commit so videos don't pile up in
-  git history; `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
+  git history (so its ruleset blocks only deletion, not force pushes); `concurrency` with `queue: max` publishes one report at a time, so runs that finish together all get
   their report online; only this job waits, not the tests. Each run's Summary page links to everything.
 - **A report of a local run on Pages.** Cloudflare's bot check blocks the login from GitHub's machines, so the CI
   reports show only the blocked login. To show real results, one full run from our own network is published too, with
