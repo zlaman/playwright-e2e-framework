@@ -13,4 +13,11 @@ test.describe('Delete a course', () => {
     await coursesPage.createFirstCourse();
     await expect(courseCreatorPage.titleInput).toBeVisible();
   });
+
+  test('T15 – a new course is in the course list', async ({ courseCreatorPage, coursesPage }) => {
+    const title: number = uniqueName('In the list');
+    await courseCreatorPage.createCourseFromScratch(title);
+      coursesPage.goto();
+    await expect(coursesPage.courseTile(title)).toBeVisible()
+  });
 });
