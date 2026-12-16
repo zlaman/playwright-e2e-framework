@@ -15,13 +15,12 @@ export function secretForms(secret: string): string[] {
   return [secret, encodeURIComponent(secret), formEncoded, JSON.stringify(secret).slice(1, -1)];
 }
 
-// Ignores upper and lower case, because apps often change an email to lower case
 export function replaceForms(text: string, forms: string[]): string {
   let safeText = text;
   for (const form of forms) {
     // Characters with a meaning in a regular expression (e.g. the dot) get a backslash, so they match only themselves
     const escapedForm = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    safeText = safeText.replace(new RegExp(escapedForm, 'gi'), '***');
+    safeText = safeText.replace(new RegExp(escapedForm, 'g'), '***');
   }
   return safeText;
 }
