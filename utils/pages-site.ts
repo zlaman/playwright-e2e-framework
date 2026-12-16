@@ -100,6 +100,7 @@ function runsPage(runs: Run[]): string {
 </style>
 <h1>E2E test reports</h1>
 <p>The last ${runsToKeep} runs on GitHub and the last local run, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
+<p>The AI's course outlines are checked separately: <a href="../evals/">LLM eval report</a></p>
 <table>
 <tr><th>Report</th><th>Date (UTC)</th><th>Suite</th><th>Image tag</th><th>Result</th><th>Details</th></tr>
 ${rows.join('\n')}

@@ -86,7 +86,7 @@ test('publishing the same run again replaces its report', ({}, testInfo) => {
 });
 
 // evals.yml puts the report of the LLM eval in evals/ on the same site
-test('keeps the report of the LLM eval', ({}, testInfo) => {
+test('keeps the report of the LLM eval and links to it', ({}, testInfo) => {
   const folder = testInfo.outputDir;
   mkdirSync(join(folder, 'site', 'evals'), { recursive: true });
   writeFileSync(join(folder, 'site', 'evals', 'index.html'), 'eval report');
@@ -94,6 +94,7 @@ test('keeps the report of the LLM eval', ({}, testInfo) => {
   publish(folder, '1-1');
 
   expect(readSiteFile(folder, 'evals/index.html')).toBe('eval report');
+  expect(readSiteFile(folder, 'runs/index.html')).toContain('href="../evals/"');
 });
 
 // The publish job has no npm packages, so the script must run with plain `node` (see e2e.yml)
