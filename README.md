@@ -334,7 +334,8 @@ Details and limits: [DECISIONS, "Security"](docs/DECISIONS.md#security).
 
 ## Bugs found
 
-Three bugs in the app, with steps, screenshots and videos: [docs/BUG_REPORTS.md](docs/BUG_REPORTS.md).
+Four bugs in the app, with steps, screenshots and videos: [docs/BUG_REPORTS.md](docs/BUG_REPORTS.md). Three of them have a
+test (T11, T12, T13).
 
 ## Design decisions
 

@@ -129,8 +129,8 @@ Format: **Decision** – why – alternatives considered.
   (`test.use({ alwaysDeleteCourse: true })`), which runs even when a step fails or times out, and even with
   `CLEANUP_AFTER_TEST=false`. "Access" is checked through the
   public page and the admin preview, not by enrolling.
-- **Never archive a course in tests.** An archived course is hidden from the course list (there is no "Archived"
-  filter) and, from what we saw, still counts toward the limit, so cleanup could not find it.
+- **Never archive a course in tests.** An archived course disappears from the course list but still counts toward
+  the limit (see [bug 4](BUG_REPORTS.md#bug-4)), so cleanup could not find it.
 
 ## Reliability and flaky tests
 
