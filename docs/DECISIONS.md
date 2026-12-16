@@ -385,8 +385,8 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   - _By hand and not a required check:_ the answer of a model can vary, and it uses the same Claude subscription as the AI
     review (about 100,000 tokens per run). One outline at a time, to stay clear of the usage limits.
   - _The report is on GitHub Pages,_ at `/evals/`, only the latest one. The eval and the e2e tests publish to the same
-    branch and each publish replaces it, so both jobs wait in one `concurrency` group. Each job changes only its own
-    folder of the site.
+    branch and each publish replaces it, so both jobs wait in one `concurrency` group. The eval job changes only
+    `evals/`. The e2e job changes `runs/` and the start page, and never touches `evals/`.
   - _What leaves the machine:_ the outlines go to Claude. Sharing and telemetry are off; Promptfoo still sends one
     "telemetry disabled" message with a random ID and its version, without any of our data.
   - _The Claude token in CI:_ only the step that runs the eval gets it, not `npm ci`. The judge has no tools, so a text in an
