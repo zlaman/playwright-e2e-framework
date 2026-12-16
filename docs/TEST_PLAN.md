@@ -202,17 +202,17 @@ Cleanup: the delete runs in the fixture teardown, so it happens even if a step f
 
 ## Not covered
 
-| Area                      | Why                                                                |
-| ------------------------- | ------------------------------------------------------------------ |
-| Very long prompts         | No length limit on the page; tests the backend more                |
-| Leaving during generation | A build alone never creates a course                               |
-| Video, images, quizzes    | Need upload files; leave assets behind                             |
-| 25-lesson limit           | Slow to reach; seen once, details not checked                      |
-| Enrolling as a learner    | Enrolled course can't be deleted; needs a paid plan                |
-| AI text quality           | Job for LLM evals, not UI tests: on topic? pasted curriculum kept? |
-| Visual regression         | AI content changes every run                                       |
-| Accessibility scans       | Future addition                                                    |
-| Parallel runs             | Need a pool of test accounts                                       |
+| Area                      | Why                                                  |
+| ------------------------- | ---------------------------------------------------- |
+| Very long prompts         | No length limit on the page; tests the backend more  |
+| Leaving during generation | A build alone never creates a course                 |
+| Video, images, quizzes    | Need upload files; leave assets behind               |
+| 25-lesson limit           | Slow to reach; seen once, details not checked        |
+| Enrolling as a learner    | Enrolled course can't be deleted; needs a paid plan  |
+| AI text quality           | Checked by the LLM eval in `evals/`, not by UI tests |
+| Visual regression         | AI content changes every run                         |
+| Accessibility scans       | Future addition                                      |
+| Parallel runs             | Need a pool of test accounts                         |
 
 ## Risks
 

@@ -6,6 +6,7 @@ playwright/.auth/
 private/
 
 # Not needed in the image
+evals/
 .git/
 node_modules/
 playwright-report/

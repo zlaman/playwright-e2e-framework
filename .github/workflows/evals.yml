@@ -1,0 +1,54 @@
+# LLM eval: does each saved AI outline fit its title and description? Claude Haiku decides (see evals/ and docs/DECISIONS.md).
+# Started only by hand and not a required check, so it never blocks a merge. It reads the saved outlines in
+# evals/outlines.json: no browser and no Thinkific login. Runs on the runner itself, not in our Docker image.
+# Needs the CLAUDE_CODE_OAUTH_TOKEN secret, the same one as the AI review.
+name: LLM eval
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Course outlines
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: evals/package-lock.json
+      - run: npm ci
+      # Only this step gets the token, not `npm ci`, which runs the install scripts of other packages
+      - name: Judge the outlines
+        id: judge
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: npm run eval
+      # The next steps also run when an outline failed (the step above is red then).
+      # GitHub hides secrets in the log, but not inside uploaded files. All Claude tokens and keys start with "sk-ant-".
+      - name: Check that no Claude token is in the results
+        id: check
+        if: ${{ !cancelled() && steps.judge.outcome != 'skipped' }}
+        run: |
+          ls results.json results.html
+          if grep --quiet 'sk-ant-' results.json results.html; then
+            echo "::error::The results hold a Claude token, so they are not published."
+            exit 1
+          fi
+      - name: Show the results on the run's Summary page
+        if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+        run: node summary.ts >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the results
+        if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-results
+          path: evals/results.*

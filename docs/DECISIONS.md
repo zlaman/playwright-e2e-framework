@@ -30,7 +30,8 @@ Format: **Decision** – why – alternatives considered.
   so the log hides the email and password and cuts URL parameters.
 - **UI tests check the app, not the AI's answer.** The generated text differs on every run, so tests check its shape
   (title, at least one chapter with a lesson, no empty names) and that the created course matches the preview, never
-  its words. Whether the text is good is a job for LLM evals. We first checked that a pasted curriculum came back
+  its words. Whether the text is good is a job for the LLM eval (see
+  "AI in the project"). We first checked that a pasted curriculum came back
   unchanged (T3), but in 2 of 10 builds the AI split a lesson or added some, so that test would have failed at random
   while the app worked. One comparison stays: after "Rebuild curriculum" the outline must differ from the first one
   (T4), because that is what a user expects from the button; it doesn't judge the text.
@@ -362,6 +363,30 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   findings are numbered, and a person chooses which ones get fixed.
   Opus with high effort, like the PR review, to catch subtle bugs. To save tokens it reads only `REVIEW.md` and
   `CLAUDE.md` as background, not the longer docs.
+- **An LLM eval checks whether the AI's outlines are on topic**, which UI tests can't judge. A script builds 20 outlines
+  through the UI and saves them in `evals/outlines.json`; Promptfoo then asks Claude Haiku about each one: does every
+  chapter and lesson fit the title and description? Pass or fail, with a reason. Building and judging are separate, so
+  the eval needs no browser or login and runs in CI, where Cloudflare blocks our login.
+  - _Result:_ 18 of 20 pass. "Introduction to SQL" fails because a course on reading data also teaches changing it, and
+    "The night sky without a telescope" because it teaches binoculars and long-exposure photography.
+  - _Can the judge be trusted?_ Three made-up outlines are wrong on purpose, one of them in a single lesson, and the
+    judge must fail them (`not-llm-rubric`). When the judge itself breaks, these checks fail too, so an outage can't look
+    like a pass. The first rubric didn't say whether extra topics are allowed, and answers on borderline outlines
+    changed between runs. A person decided which outlines should fail, and the rubric now names the reasons to fail and
+    the reasons not to. The 5 borderline outlines were then judged 3 times each: 15 of 15 as the person decided.
+    _Limit:_ the rubric was tuned on these same outlines, so new topics may show new gaps.
+  - _Why a plain rubric and not Promptfoo's `answer-relevance`:_ that one needs an embedding model, is made for questions
+    and answers, and could miss one wrong lesson in a long outline.
+  - _Its own npm project in `evals/`:_ Promptfoo installs about 1.1 GB, our tests 94 MB. In one `package.json`, every
+    CI job and the Docker image would carry it. The eval also doesn't run in our image: the image is there for the
+    browser, and the eval has none. _Alternative:_ npm workspaces – a plain `npm ci` would still install everything.
+  - _By hand and not a required check:_ the answer of a model can vary, and it uses the same Claude subscription as the AI
+    review (about 100,000 tokens per run). One outline at a time, to stay clear of the usage limits.
+  - _What leaves the machine:_ the outlines go to Claude. Sharing and telemetry are off; Promptfoo still sends one
+    "telemetry disabled" message with a random ID and its version, without any of our data.
+  - _The Claude token in CI:_ only the step that runs the eval gets it, not `npm ci`. The judge has no tools, so a text in an
+    outline can't make it read the token. We ran the eval with a fake token and found it in no output file. Still, the
+    workflow looks for a token in the results before it publishes them, because GitHub hides secrets only in logs.
 - **Open about AI use.** Built with Claude Code as a pair programmer; every line reviewed and explainable.
 
 ## Challenges
@@ -380,8 +405,9 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **A pool of test accounts with `currently_used` flags**, to run with several workers and shards (see "Parallel
   runs and sharding"). Each account needs its own login state and its own logout at the end.
 
-- **LLM evals (Promptfoo)** for the quality of the generated curriculum, which UI tests can't judge: is it on topic, is a
-  pasted curriculum kept? A separate, non-blocking check.
+- **An eval for pasted curricula:** is the user's own curriculum kept? In the saved outlines, the AI added two chapters to
+  both pasted ones. The current eval allows that, because the chapters are on topic. First ask the product team what is
+  intended.
 
 - **More Claude Code skills:** `new-test` (adds a test in our style) and `triage-failure` (classifies a failed run and
   suggests the next step).

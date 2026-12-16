@@ -1,0 +1,30 @@
+# Do the AI-generated course outlines fit their title and description? Claude Haiku decides, with the rubric in rubric.txt.
+# Run it with `npm run eval` in this folder (see the README). Why it is built this way: docs/DECISIONS.md.
+description: Course outlines fit their title and description
+
+# No model is called to write anything: "echo" returns the saved outline, and only the judge is a real model
+prompts: ['{{outline}}']
+providers: [echo]
+
+tests:
+  - file://outlines.json # Real outlines from the app, saved by `npm run outlines:build` in the project root
+  - file://made-up-outlines.json # Bad on purpose: the judge must fail them, which shows that it can
+
+defaultTest:
+  options:
+    provider: # The judge
+      id: anthropic:claude-agent-sdk
+      config:
+        model: claude-haiku-5-5
+        apiKeyRequired: false # Uses the Claude Code login, or CLAUDE_CODE_OAUTH_TOKEN in CI
+        tools: [] # The judge only reads and answers: no files, commands or web
+        max_turns: 1
+        setting_sources: [] # Don't load CLAUDE.md or other settings
+        persist_session: false
+        custom_system_prompt: ''
+  assert:
+    - type: llm-rubric
+      value: file://rubric.txt
+
+evaluateOptions:
+  maxConcurrency: 1 # One outline at a time, to stay clear of the usage limits

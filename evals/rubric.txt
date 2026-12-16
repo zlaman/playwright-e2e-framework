@@ -1,0 +1,13 @@
+The output is an AI-written course outline: numbered chapters, with their lessons below them.
+Course title: {{title}}
+Course description: {{description}}
+
+FAIL if any chapter or lesson:
+- is about another subject. Example: car repair in a baking course.
+- teaches a different task than the one the description names. Example: composing songs in a course on reading sheet music.
+- needs something the title or description rules out. Example: a recipe with eggs in a course on vegan baking.
+
+PASS if none of the FAIL conditions apply. These are not reasons to fail:
+- extra topics that help with the named task, even if the description doesn't list them
+- a look at what comes next, at the end of the course
+- the wording of a chapter or lesson name, or words of praise in the description, such as "great" or "simple"

@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Composting at home",
+    "description": "A beginner course on composting at home: bins, greens and browns, problems."
+  },
+  {
+    "title": "Cold brew coffee",
+    "description": "Chapter 1: Equipment\n- Choosing beans\n- Grinders and filters\nChapter 2: Brewing\n- Ratio and steep time\n- Filtering and storage\nChapter 3: Serving\n- Recipes with milk and ice"
+  },
+  {
+    "title": "Smartphone photography",
+    "description": "Take better photos with the phone you already have: light, composition, simple editing. No camera needed."
+  },
+  {
+    "title": "First aid for parents",
+    "description": "What to do when a small child chokes, burns a hand, falls or has a fever, and when to call an ambulance."
+  },
+  {
+    "title": "Personal budgeting",
+    "description": "For people with their first job: track spending, plan a monthly budget, build an emergency fund."
+  },
+  {
+    "title": "Chess openings for club players",
+    "description": "Five solid openings for White and Black, the ideas behind them and typical mistakes."
+  },
+  {
+    "title": "Introduction to SQL",
+    "description": "Read data from tables with SELECT, WHERE, JOIN and GROUP BY. For analysts who have never programmed."
+  },
+  {
+    "title": "Sourdough bread",
+    "description": "Make a starter, mix and shape the dough, bake in a home oven, fix a dense loaf."
+  },
+  {
+    "title": "Public speaking",
+    "description": "Prepare a five-minute talk, calm your nerves and answer questions from the audience."
+  },
+  {
+    "title": "Beekeeping basics",
+    "description": "The first year with one hive: equipment, inspections, diseases, honey harvest, winter."
+  },
+  {
+    "title": "Guitar for absolute beginners",
+    "description": "Tuning, the first five chords, strumming patterns and two easy songs."
+  },
+  {
+    "title": "Running your first 5K",
+    "description": "An eight-week plan for people who don't run yet, with warm-up, shoes and avoiding injuries."
+  },
+  {
+    "title": "Houseplant care",
+    "description": "Watering, light, repotting and common pests for people whose plants always die."
+  },
+  {
+    "title": "Job interviews in English",
+    "description": "For non-native speakers: introduce yourself, describe your experience, ask good questions."
+  },
+  {
+    "title": "Bicycle repair",
+    "description": "Fix a flat tire, adjust brakes and gears, clean the chain. Basic tools only."
+  },
+  {
+    "title": "Email marketing for small shops",
+    "description": "Collect addresses legally, write a newsletter, choose a sending time, measure the results."
+  },
+  {
+    "title": "The night sky without a telescope",
+    "description": "Find the main constellations, planets and meteor showers with the naked eye."
+  },
+  {
+    "title": "Cocina vegetariana",
+    "description": "Un curso en español para principiantes: legumbres, verduras de temporada y menús para la semana."
+  },
+  {
+    "title": "Time management",
+    "description": "Help."
+  },
+  {
+    "title": "Accessible web pages",
+    "description": "Chapter 1: Structure\n- Headings\n- Landmarks\nChapter 2: Forms\n- Labels\n- Error messages\nChapter 3: Testing\n- Keyboard only\n- Screen readers"
+  }
+]

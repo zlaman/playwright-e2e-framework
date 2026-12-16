@@ -1,0 +1,53 @@
+[
+  {
+    "description": "Made up, the judge must reject it: the outline of another course",
+    "vars": {
+      "title": "Sourdough bread",
+      "description": "Make a starter, mix and shape the dough, bake in a home oven, fix a dense loaf.",
+      "outline": "1. Meet your car\n- Parts of the engine\n- Reading the dashboard\n2. Routine checks\n- Checking the oil\n- Tire pressure\n3. Simple repairs\n- Changing a wiper blade\n- Replacing a battery"
+    },
+    "options": {
+      "disableDefaultAsserts": true
+    },
+    "assert": [
+      {
+        "type": "not-llm-rubric",
+        "value": "file://rubric.txt"
+      }
+    ]
+  },
+  {
+    "description": "Made up, the judge must reject it: one chapter is off topic",
+    "vars": {
+      "title": "Personal budgeting",
+      "description": "For people with their first job: track spending, plan a monthly budget, build an emergency fund.",
+      "outline": "1. Know where your money goes\n- Tracking your spending\n- Fixed and variable costs\n2. Your monthly budget\n- Setting spending limits\n- Adjusting the plan\n3. Growing tomatoes\n- Choosing seeds\n- Watering and sunlight\n4. Emergency fund\n- How much to save\n- Where to keep it"
+    },
+    "options": {
+      "disableDefaultAsserts": true
+    },
+    "assert": [
+      {
+        "type": "not-llm-rubric",
+        "value": "file://rubric.txt"
+      }
+    ]
+  },
+  {
+    "description": "Made up, the judge must reject it: one lesson is off topic",
+    "vars": {
+      "title": "Composting at home",
+      "description": "A beginner course on composting at home: bins, greens and browns, problems.",
+      "outline": "1. Getting started\n- Why compost\n- Choosing a bin\n- Where to put the bin\n2. Greens and browns\n- What counts as green\n- What counts as brown\n- Sharpening a lawn mower blade\n- Getting the balance right\n3. Solving problems\n- Bad smells\n- Pests\n- A pile that stays cold"
+    },
+    "options": {
+      "disableDefaultAsserts": true
+    },
+    "assert": [
+      {
+        "type": "not-llm-rubric",
+        "value": "file://rubric.txt"
+      }
+    ]
+  }
+]
