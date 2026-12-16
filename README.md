@@ -13,6 +13,7 @@ Actions with our own Docker image, HTML reports on GitHub Pages.
 - [Running tests](#running-tests)
 - [Project structure](#project-structure)
 - [CI/CD and reports](#cicd-and-reports)
+- [Security](#security)
 - [Bugs found](#bugs-found)
 - [Design decisions](#design-decisions)
 - [How AI was used](#how-ai-was-used)
@@ -217,6 +218,34 @@ Traces record everything the browser sends, including cookies and the account's 
 the report before it uploads anything. `npm run report:add-local` does the same. To share a local report in another way, run
 `npm run report:hide-secrets` and `npm run report:check` first. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
 [DECISIONS](docs/DECISIONS.md)).
+
+## Security
+
+This repo is public on GitHub, and so are its logs, Docker image and test reports. That is why we took extra measures.
+
+**In the code and the workflows:**
+
+- **Secrets stay out of the code.** They are in a git-ignored `.env` locally and in GitHub environment secrets in CI, never
+  in the Docker image.
+- **The login is never recorded:** no trace, video or screenshot. Each run ends with a logout, so a leaked session cookie
+  would no longer work.
+- **Reports are cleaned and checked before they are published.** The email, password and cookies are hidden in the traces,
+  and a report that still holds one is not published.
+- **Workflows have only the rights they need.** Third-party actions are pinned to an exact commit, and new dependencies are
+  checked for known vulnerabilities.
+
+**In the GitHub settings:**
+
+- **Only collaborators can open pull requests.** Code from a fork never gets the secrets, and starting the e2e tests needs
+  write access.
+- **`main` is protected:** changes only through a pull request with passing checks and resolved comments, no force push, no
+  deletion.
+- **Secret scanning with push protection** blocks a push that contains a known type of secret.
+- **Dependabot** reports vulnerable dependencies and opens pull requests that update them.
+- **Workflow tokens are read-only by default;** a job that needs to write has to ask for it.
+- **Security problems can be reported privately.** Issues, wiki and discussions are switched off.
+
+Details and limits: [DECISIONS, "Security"](docs/DECISIONS.md#security).
 
 ## Bugs found
 
