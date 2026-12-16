@@ -4,14 +4,14 @@ import { hideSecrets } from '../utils/hide-secrets';
 import { log } from '../utils/log';
 import { step } from '../utils/step';
 
-// The parts of the API's answers that we use. Each call fills only its own part.
+// The parts of the API's answers that are used here. Each call fills only its own part.
 type ApiData = {
   courses: { edges: { node: { id: string } }[] };
   deleteCourse: { userErrors: { message: string }[] | null };
 };
 type ApiAnswer = { data?: ApiData | null; errors?: { message: string }[] };
 
-// Thinkific's own API, the one its pages use. It is internal and can change without notice, so only the cleanup uses it,
+// The API that the app's own pages use. It is undocumented and can change without notice, so only the cleanup uses it,
 // because it is much faster than the UI. Tests check the app through the UI (see docs/DECISIONS.md).
 export class CoursesApi {
   readonly context: BrowserContext;

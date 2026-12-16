@@ -27,11 +27,7 @@ function booleanValue(name: string, defaultValue: boolean): boolean {
 }
 
 function workerCount(): number {
-  const value = process.env.WORKERS;
-  if (!value) {
-    // One test account allows only one course at a time, so tests run one by one (see docs/DECISIONS.md)
-    return 1;
-  }
+  const value = required('WORKERS');
   const count = Number(value);
   if (!Number.isInteger(count) || count < 1) {
     throw new Error(`WORKERS must be a whole number of at least 1, got "${value}".`);
@@ -45,7 +41,10 @@ const isCI = Boolean(process.env.CI);
 // so commands that don't need them (e.g. listing tests) work without secrets.
 export const env = {
   isCI,
-  workers: workerCount(),
+  // 1 while there is one test account: it allows only one course at a time (see docs/DECISIONS.md)
+  get workers(): number {
+    return workerCount();
+  },
   get baseUrl(): string {
     return required('BASE_URL');
   },

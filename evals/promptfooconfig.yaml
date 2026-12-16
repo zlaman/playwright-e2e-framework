@@ -1,13 +1,13 @@
-# Do the AI-generated course outlines fit their title and description? Claude Haiku decides, with the rubric in rubric.txt.
+# Do the AI-generated curricula fit their title and description? Claude Haiku decides, with the rubric in rubric.txt.
 # Run it with `npm run eval` in this folder (see the README). Why it is built this way: docs/DECISIONS.md.
-description: Course outlines fit their title and description
+description: Course curricula fit their title and description
 
-# No model is called to write anything: "echo" returns the saved outline, and only the judge is a real model
+# No model is called to write anything: "echo" returns the saved curriculum, and only the judge is a real model
 prompts: ['{{outline}}']
 providers: [echo]
 
 tests:
-  - file://outlines.json # Real outlines from the app, saved by `npm run outlines:build` in the project root
+  - file://outlines.json # Real curricula from the app, saved by `npm run outlines:build` in the project root
   - file://made-up-outlines.json # Bad on purpose: the judge must fail them, which shows that it can
 
 defaultTest:
@@ -27,4 +27,4 @@ defaultTest:
       value: file://rubric.txt
 
 evaluateOptions:
-  maxConcurrency: 1 # One outline at a time, to stay clear of the usage limits
+  maxConcurrency: 1 # One curriculum at a time, to stay clear of the usage limits

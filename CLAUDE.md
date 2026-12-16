@@ -5,8 +5,8 @@ Conventions for AI assistants (and humans) working on this repo. Decisions and t
 
 ## What this is
 
-A Playwright + TypeScript end-to-end framework for an AI-powered course creation feature (a live web app we don't
-own). Page Object Model, run in GitHub Actions inside our own Docker image, HTML reports on GitHub Pages.
+A Playwright + TypeScript end-to-end framework for an AI-powered course creation feature (a live web app owned
+by Thinkific). Page Object Model, run in GitHub Actions inside a custom Docker image, HTML reports on GitHub Pages.
 
 ## Code rules
 
@@ -33,10 +33,10 @@ own). Page Object Model, run in GitHub Actions inside our own Docker image, HTML
 - **Always `await`** Playwright calls; the linter enforces it (`no-floating-promises`).
 - **Test data:** unique names (prefix + timestamp); tests are independent and can run in parallel. Cleanup follows
   `CLEANUP_AFTER_TEST` (default `false`: keep data as evidence).
-- **API** (`api/`): only the cleanup in `fixtures/` uses it (Thinkific's internal API, can change). Tests go through the UI
+- **API** (`api/`): only the cleanup in `fixtures/` uses it (the app's own API, can change). Tests go through the UI
   (ESLint blocks importing `api/` there).
 - **LLM eval** (`evals/`): its own npm project, so Promptfoo never gets into the root `package.json`. After a change to
-  `rubric.txt`, judge the borderline outlines several times (`--repeat 3`): one run can be luck.
+  `rubric.txt`, judge the borderline curricula several times (`--repeat 3`): one run can be luck.
 - **Tags:** only `@smoke` (a few critical, fast tests). Regression = the whole suite, no tag.
 
 ## Configuration and secrets
@@ -50,7 +50,8 @@ own). Page Object Model, run in GitHub Actions inside our own Docker image, HTML
 ## Versions
 
 Playwright 1.66.0 (pinned exactly), TypeScript 6.0.3 (not 7: typescript-eslint supports TS < 6.1), Node 26 LTS in
-CI and Docker. Full Chromium only (`channel: 'chromium'`); headless in CI, headed locally unless `HEADLESS=true`.
+CI and Docker. Chrome for Testing only (`channel: 'chromium'`, no headless shell); headless in CI, headed locally unless
+`HEADLESS=true`.
 
 ## Git
 

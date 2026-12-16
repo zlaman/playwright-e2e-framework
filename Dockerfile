@@ -1,4 +1,4 @@
-# Test runner image: Ubuntu 26.04 + Node.js 26 + full Chromium + project dependencies + our code.
+# Test runner image: Ubuntu 26.04 + Node.js 26 + Chrome for Testing + project dependencies and code.
 # Layers go from rarely to often changed, so a normal commit rebuilds only the last layer.
 # No secrets here: they are passed only at `docker run`.
 # Ubuntu 26.04 LTS (resolute), pinned exactly: the dated tag names the Ubuntu build, the digest guarantees it
@@ -24,7 +24,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends "nodejs=${NODE_VERSION}" \
   && rm -rf /var/lib/apt/lists/*
 
-# 2. Full Chromium and the system libraries it needs.
+# 2. Chrome for Testing (Playwright's name for it: chromium) and the system libraries it needs.
 # PLAYWRIGHT_VERSION must match @playwright/test in package.json (checked in step 3).
 ARG PLAYWRIGHT_VERSION=1.66.0
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
@@ -38,7 +38,7 @@ RUN npm ci
 RUN test "$(npx playwright --version)" = "Version ${PLAYWRIGHT_VERSION}" \
   || { echo "PLAYWRIGHT_VERSION in the Dockerfile must match @playwright/test in package.json"; exit 1; }
 
-# 4. Our code: changes on almost every commit
+# 4. Project code: changes on almost every commit
 COPY . .
 ENV CI=true
 CMD ["npx", "playwright", "test"]

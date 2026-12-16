@@ -60,7 +60,7 @@ jobs:
           docker image inspect --format 'Image: {{index .RepoDigests 0}}, built {{.Created}}' "$image"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       # `-e NAME` without a value passes the variable on from `env:`, so no secret is in the command line.
-      # --init: stops leftover browser processes. --ipc=host: Chromium needs more shared memory than Docker's default.
+      # --init: stops leftover browser processes. --ipc=host: Chrome needs more shared memory than Docker's default.
       # `sleep` keeps the container running, so the next steps can work in it.
       - name: Start the container
         env:

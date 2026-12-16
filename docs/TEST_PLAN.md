@@ -21,7 +21,7 @@ materials exists on this account, so those can't be tested.
 - **1 course per account** (free plan) → tests run one at a time; each starts by deleting any leftover course.
 - **AI output varies** → check structure, never the AI's text; compare preview and created course exactly.
 - **AI only where AI is tested** → other tests use "Start from scratch".
-- **No public API on the free plan** → setup and checks through the UI; only the cleanup uses the app's internal API.
+- **No public API on the free plan** → setup and checks through the UI; only the cleanup uses the app's own API.
 - **Published = public; enrolled courses can't be deleted** → never enroll; always delete a published course.
 
 ## Tests
@@ -72,7 +72,7 @@ Expect:
 - Preview: title as typed, ≥ 1 chapter, each with ≥ 1 lesson; no empty chapter or lesson names.
 - Editor: heading "Edit <title>"; curriculum = preview exactly (names and order).
 - Course list: course shown as "Draft".
-- Report: outline JSON and course URL attached.
+- Report: curriculum (`outline.json`) and course URL attached.
 
 #### T3 – Create a course with AI from a pasted curriculum
 
@@ -94,7 +94,7 @@ Expect:
 Expect:
 
 - Preview: the new title (it changes only after a rebuild); otherwise the same rules as T2.
-- Outline differs from the first one: a user who rebuilds expects something new.
+- Curriculum differs from the first one: a user who rebuilds expects something new.
 
 #### T11 – "Start from scratch" uses the typed title (known bug)
 

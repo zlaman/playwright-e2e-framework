@@ -1,6 +1,6 @@
 // Builds one course outline with the app's AI for each topic in evals/topics.json and saves them all to
 // evals/outlines.json, in the format Promptfoo reads. Creates no course: it stops at the preview.
-// Uses Playwright's own `test`, not ours from fixtures/, because ours first deletes the account's courses.
+// Uses Playwright's own `test`, not the one from fixtures/, because that one first deletes the account's courses.
 import { expect, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import topics from '../evals/topics.json';

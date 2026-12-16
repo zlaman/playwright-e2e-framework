@@ -58,8 +58,9 @@ jobs:
     name: Test discovery
     runs-on: ubuntu-26.04-arm
     env:
-      # The config needs a URL to load; no request is sent while listing tests
+      # The config needs these two to load; no request is sent while listing tests
       BASE_URL: https://example.invalid
+      WORKERS: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

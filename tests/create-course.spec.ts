@@ -94,7 +94,7 @@ Chapter 3: Serving
     await expect(courseCreatorPage.previewTitle).toHaveText(newTitle);
     expectCompleteOutline(secondOutline);
     // Not a check of the AI's text: a user who clicks "Rebuild" expects something new
-    expect(secondOutline, 'The rebuild gives a different outline').not.toEqual(firstOutline);
+    expect(secondOutline, 'The rebuild gives a different curriculum').not.toEqual(firstOutline);
   });
 
   test('T14 – a second course is blocked on the free plan', async ({ plansPage, courseCreatorPage, coursesPage }) => {

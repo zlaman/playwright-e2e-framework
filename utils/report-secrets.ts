@@ -13,7 +13,7 @@ type NameAndValue = { name: string; value: string };
 type Message = { headers: NameAndValue[]; cookies: NameAndValue[] };
 type NetworkEntry = { snapshot: { request: Message; response: Message } };
 
-// x-proxy-origin: an ad network sends back the visitor's IP address in it, after a local run that is our own
+// x-proxy-origin: an ad network sends back the visitor's IP address in it, after a local run that is the developer's own
 const secretHeaders = ['cookie', 'set-cookie', 'authorization', 'proxy-authorization', 'x-proxy-origin'];
 
 // Playwright writes down all headers of a `page.request` call, in two ways:
