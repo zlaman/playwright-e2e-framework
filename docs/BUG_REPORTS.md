@@ -1,11 +1,12 @@
 # Bug reports
 
-Three bugs found in Thinkific's course creator and editor while building this framework. Each one has a test that checks
-the expected behaviour, so it fails until the bug is fixed.
+Three problems found in Thinkific's course creator and editor while building this framework. Each one has a test that
+checks the expected behaviour, so it fails until the bug is fixed. The first one may be intended and needs an answer
+from the product team.
 
 | Bug                                                                       | Severity | Test |
 | ------------------------------------------------------------------------- | -------- | ---- |
-| [1. "Start from scratch" ignores the typed course title](#bug-1)          | Medium   | T11  |
+| [1. "Start from scratch" ignores the typed course title](#bug-1)          | Low      | T11  |
 | [2. Screen readers announce the Text block as "undefined"](#bug-2)        | Medium   | T12  |
 | [3. A deleted lesson stays in the curriculum, and a reload fails](#bug-3) | High     | T13  |
 
@@ -19,7 +20,8 @@ steps, video and trace of each failed test.
 
 ## 1. "Start from scratch" ignores the typed course title
 
-**Severity:** Medium. No data is lost, but the user's input is dropped without a message.
+**Severity:** Low. It may even be intended (see the question below). Nothing else is lost, and the course is easy to
+rename.
 
 **Steps**
 
@@ -35,8 +37,8 @@ steps, video and trace of each failed test.
 
 **Workaround:** rename the course in "Course settings".
 
-**To confirm with the product team:** if "Start from scratch" is meant to ignore the form, the button should not be next
-to a required title field.
+**Question for the product team:** is "Start from scratch" meant to ignore the form? If so, this is not a bug but a
+confusing screen: the button is on the same page as a required title field, and nothing says the title won't be used.
 
 | Before: the typed title                                    | After: "New course"                                   |
 | ---------------------------------------------------------- | ----------------------------------------------------- |

@@ -38,7 +38,7 @@ materials exists on this account, so those can't be tested.
 | T8  | Reorder lessons with the keyboard                  | Start from scratch | P1       |       |
 | T9  | Delete the course                                  | Start from scratch | P0       |       |
 | T10 | Publish the course and access it                   | Start from scratch | P0       | yes   |
-| T11 | "Start from scratch" uses the typed title (bug)    | Start from scratch | P1       |       |
+| T11 | "Start from scratch" uses the typed title (bug)    | Start from scratch | P2       |       |
 | T12 | Text block input has a real accessible name (bug)  | Start from scratch | P2       |       |
 | T13 | Deleted lesson leaves the curriculum at once (bug) | Start from scratch | P1       |       |
 | T14 | A second course is blocked on the free plan        | Start from scratch | P2       |       |
