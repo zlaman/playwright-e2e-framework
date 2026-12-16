@@ -97,6 +97,18 @@ Chapter 3: Serving
     expect(secondOutline, 'The rebuild gives a different curriculum').not.toEqual(firstOutline);
   });
 
+  test('T15 – the AI curriculum starts with an introduction', async ({ courseCreatorPage, page }) => {
+    await courseCreatorPage.goto();
+    await courseCreatorPage.fillTitle('Composting');
+    await courseCreatorPage.fillDescription('A beginner course on composting at home.');
+    await courseCreatorPage.generateCurriculum();
+
+    const preview = await courseCreatorPage.previewOutline();
+    expect(preview).toHaveLength(5);
+    expect(preview[0].name).toBe('Introduction to Composting');
+    await expect(page.locator('main > div > div:last-child button')).toBeVisible();
+  });
+
   test('T14 – a second course is blocked on the free plan', async ({ plansPage, courseCreatorPage, coursesPage }) => {
     await plansPage.goto();
     await expect(plansPage.currentPlan, 'This test needs an account on the Free plan').toHaveText('Free');
