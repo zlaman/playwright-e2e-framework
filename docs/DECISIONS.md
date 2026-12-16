@@ -374,6 +374,8 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
     like a pass. The first rubric didn't say whether extra topics are allowed, and answers on borderline outlines
     changed between runs. A person decided which outlines should fail, and the rubric now names the reasons to fail and
     the reasons not to. The 5 borderline outlines were then judged 3 times each: 15 of 15 as the person decided.
+    Later, on GitHub, the judge let "The night sky without a telescope" pass once (5 of 6 right), because it overlooked
+    the lesson on binoculars. So one run is a hint, not a proof: read the reason before trusting a changed answer.
     _Limit:_ the rubric was tuned on these same outlines, so new topics may show new gaps.
   - _Why a plain rubric and not Promptfoo's `answer-relevance`:_ that one needs an embedding model, is made for questions
     and answers, and could miss one wrong lesson in a long outline.
@@ -382,6 +384,9 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
     browser, and the eval has none. _Alternative:_ npm workspaces – a plain `npm ci` would still install everything.
   - _By hand and not a required check:_ the answer of a model can vary, and it uses the same Claude subscription as the AI
     review (about 100,000 tokens per run). One outline at a time, to stay clear of the usage limits.
+  - _The report is on GitHub Pages,_ at `/evals/`, only the latest one. The eval and the e2e tests publish to the same
+    branch and each publish replaces it, so both jobs wait in one `concurrency` group. The eval job changes only
+    `evals/`. The e2e job changes `runs/` and the start page, and never touches `evals/`.
   - _What leaves the machine:_ the outlines go to Claude. Sharing and telemetry are off; Promptfoo still sends one
     "telemetry disabled" message with a random ID and its version, without any of our data.
   - _The Claude token in CI:_ only the step that runs the eval gets it, not `npm ci`. The judge has no tools, so a text in an

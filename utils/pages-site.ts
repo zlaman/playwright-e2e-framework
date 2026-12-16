@@ -5,6 +5,7 @@ import { join } from 'node:path';
 //   index.html             opens the latest report
 //   runs/index.html        lists the runs
 //   runs/<name>/           one report, plus run.json with the details shown in the list
+//   evals/index.html       the report of the LLM eval: evals.yml puts it there, and nothing here touches it
 
 // A report with failed tests is about 100 MB and a Pages site may have 1 GB (see docs/DECISIONS.md)
 const runsToKeep = 5;
@@ -99,6 +100,7 @@ function runsPage(runs: Run[]): string {
 </style>
 <h1>E2E test reports</h1>
 <p>The last ${runsToKeep} runs on GitHub and the last local run, newest first. Tests named "known bug" fail on purpose until the app is fixed.</p>
+<p>The AI's course outlines are checked separately: <a href="../evals/">LLM eval report</a></p>
 <table>
 <tr><th>Report</th><th>Date (UTC)</th><th>Suite</th><th>Image tag</th><th>Result</th><th>Details</th></tr>
 ${rows.join('\n')}

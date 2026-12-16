@@ -5,7 +5,8 @@ Actions with our own Docker image, HTML reports on GitHub Pages. Plus a small [L
 whether the AI's course outlines are on topic.
 
 **Test report:** [latest run](https://zlaman.github.io/playwright-e2e-framework/) ·
-[last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/)
+[last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/) ·
+[LLM eval](https://zlaman.github.io/playwright-e2e-framework/evals/)
 
 ## Contents
 
@@ -290,11 +291,15 @@ npm run eval     # about 2 minutes; the judge's reasons are in results.html
 ```
 
 It uses your [Claude Code](https://code.claude.com/docs) login. If `ANTHROPIC_API_KEY` is set, that key is used and billed
-instead. On GitHub: Actions → **LLM eval** → **Run workflow**. The run's Summary page
-shows a table with the judge's answer and reason for each outline; `results.html` is in the artifact.
+instead.
+
+**On GitHub:** Actions → **LLM eval** → **Run workflow**. The run's Summary page shows a table with the judge's answer and
+reason for each outline. A run on `main` also publishes [Promptfoo's HTML report](https://zlaman.github.io/playwright-e2e-framework/evals/),
+which always shows the latest run.
 
 **The run is red when an outline fails.** In the saved outlines 2 of 20 do: the SQL course for reading data also teaches changing
-it, and the course on the night sky without a telescope teaches binoculars and photography.
+it, and the course on the night sky without a telescope teaches binoculars and photography. The judge is an AI too, so its answer
+can vary: it has let the second one pass once.
 
 `npm run outlines:build` in the project root builds the outlines again (about 3 minutes, needs `.env`). It creates no course
 and deletes none, but logs out at the end like a test run.
