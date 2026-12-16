@@ -10,6 +10,7 @@ node_modules/
 playwright-report/
 test-results/
 blob-report/
+site/
 playwright/.auth/
 
 # Personal working files

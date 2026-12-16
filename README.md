@@ -3,8 +3,6 @@
 Playwright + TypeScript end-to-end tests for an AI-powered course creation feature: Page Object Model, CI in GitHub
 Actions with our own Docker image, HTML reports on GitHub Pages.
 
-> Work in progress. Sections marked _Coming soon_ are filled in as the framework is built.
-
 **Test report:** [latest run](https://zlaman.github.io/playwright-e2e-framework/) ·
 [last 5 runs](https://zlaman.github.io/playwright-e2e-framework/runs/)
 
@@ -15,13 +13,25 @@ Actions with our own Docker image, HTML reports on GitHub Pages.
 - [Running tests](#running-tests)
 - [Project structure](#project-structure)
 - [CI/CD and reports](#cicd-and-reports)
+- [Bugs found](#bugs-found)
 - [Design decisions](#design-decisions)
 - [How AI was used](#how-ai-was-used)
 - [License](#license)
 
 ## What is tested
 
-_Coming soon:_ the critical user journeys of AI course creation, chosen after manual exploration of the feature.
+The app is Thinkific's AI course creator. After exploring it by hand, we chose four user journeys (14 tests):
+
+| Journey                     | What the tests check                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| Create a course             | With AI from a description or a pasted curriculum, rebuild, empty form, free plan limit |
+| Update a course             | Rename it; add, rename, reorder and delete chapters and lessons; text content           |
+| Publish and access a course | A visitor can open the published course                                                 |
+| Delete a course             | It is gone, and a new one can be created                                                |
+
+Three tests (T11, T12, T13) fail on purpose: each one shows a [bug we found](docs/BUG_REPORTS.md). AI output changes every
+time, so the tests check its structure, never its exact text. All tests, priorities and what is left out:
+[docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
 ## Local setup
 
@@ -114,6 +124,7 @@ secrets, `BASE_URL` is a variable. `WORKERS` is chosen when starting the run.
 | `npm run report`              | Open the HTML report of the last run                        |
 | `npm run report:hide-secrets` | Hide the login and cookies in the report's traces           |
 | `npm run report:check`        | Fail if the report still holds the login or a cookie        |
+| `npm run report:add-local`    | Clean and check the report, then add it to the Pages site   |
 | `npm run test:unit`           | Unit tests of our own scripts (fake data, no browser)       |
 | `npm run typecheck`           | Check the TypeScript types                                  |
 | `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)             |
@@ -127,7 +138,19 @@ open Testing → Playwright → Setup → **Run global setup**, then run the tes
 
 ## Project structure
 
-_Coming soon._
+| Folder               | What is in it                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `tests/`             | The e2e tests, one file per journey, plus the login before and the logout after a run |
+| `pages/`             | Page objects: one class per screen, with its locators and actions                     |
+| `pages/dialogs/`     | One class per dialog; the page that opens a dialog returns it                         |
+| `fixtures/`          | What every test gets: the page objects and an account without courses                 |
+| `api/`               | Thinkific's internal API, used only to delete leftover courses                        |
+| `config/`            | `env.ts`, the only file that reads environment variables                              |
+| `utils/`, `types/`   | Small helpers (steps, logging, unique names, report tools) and shared types           |
+| `scripts/`           | Clean and check the report, build the GitHub Pages site                               |
+| `unit-tests/`        | Tests of the report tools, with fake data                                             |
+| `docs/`              | Test plan, decisions, bug reports                                                     |
+| `.github/workflows/` | `ci.yml` (checks, Docker image), `e2e.yml` (tests, reports), `review.yml` (AI review) |
 
 ## CI/CD and reports
 
@@ -178,9 +201,21 @@ all sessions of the account.
   git push origin "$(git commit-tree "$(git hash-object -w -t tree /dev/null)" -m "Empty Pages site")":refs/heads/gh-pages
   ```
 
+**Known limit:** Cloudflare's bot check blocks the login from GitHub's machines, so the e2e runs there stop at the login
+("Just a moment..."). That is why the list also has a "Local run" with the real results. To publish a newer one:
+
+```bash
+npm test
+git clone --depth 1 --branch gh-pages https://github.com/zlaman/playwright-e2e-framework.git site
+npm run report:add-local -- --suite regression --result failure   # or success
+python3 -m http.server 8099 --bind 127.0.0.1 -d site              # look at it first: http://localhost:8099
+cd site && git checkout --orphan new-site && git add --all
+git commit -m "Report of a local run" && git push --force origin new-site:gh-pages
+```
+
 Traces record everything the browser sends, including cookies and the account's email. The workflow hides these and checks
-the report before it uploads anything. Before you share a local report, do the same: `npm run report:hide-secrets`, then
-`npm run report:check`. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
+the report before it uploads anything. `npm run report:add-local` does the same. To share a local report in another way, run
+`npm run report:hide-secrets` and `npm run report:check` first. Publishing traces is a trade-off for this demo; in a company project, keep them private (see
 [DECISIONS](docs/DECISIONS.md)).
 
 ## Bugs found
@@ -193,6 +228,12 @@ What was chosen and why, with the alternatives considered: [docs/DECISIONS.md](d
 
 ## How AI was used
 
+- **Building it:** with Claude Code as a pair programmer. It wrote drafts of the code and docs; a person explored the app,
+  made the decisions, watched the test runs and reviewed every change.
+- **Reviewing it:** Claude reviews every pull request, and can review local changes before one (below). It found real
+  problems, e.g. an error text that could leak a cookie. Some of its suggestions were wrong, so each one was checked first.
+- **Rules for the AI** are in the repo: [CLAUDE.md](CLAUDE.md) (conventions) and [REVIEW.md](REVIEW.md) (review rules).
+
 ### Review your changes before a PR
 
 In [Claude Code](https://code.claude.com/docs), opened in the project folder, type `/review-changes`. It reviews
@@ -202,8 +243,6 @@ It follows the same rules as the PR review ([REVIEW.md](REVIEW.md)) and lists th
 first. It runs in a subagent, which doesn't see your chat, and doesn't change files or run tests. The findings are
 numbered: you choose which ones Claude fixes, e.g. "fix 1 and 3".
 The command is a skill: [`.claude/skills/review-changes/SKILL.md`](.claude/skills/review-changes/SKILL.md).
-
-_Coming soon:_ the other uses of AI in this project.
 
 ## License
 

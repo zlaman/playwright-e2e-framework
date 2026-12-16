@@ -33,7 +33,8 @@ own). Page Object Model, run in GitHub Actions inside our own Docker image, HTML
 - **Always `await`** Playwright calls; the linter enforces it (`no-floating-promises`).
 - **Test data:** unique names (prefix + timestamp); tests are independent and can run in parallel. Cleanup follows
   `CLEANUP_AFTER_TEST` (default `false`: keep data as evidence).
-- **API** (`api/`): only the cleanup in `fixtures/` uses it (Thinkific's internal API, can change). Tests go through the UI.
+- **API** (`api/`): only the cleanup in `fixtures/` uses it (Thinkific's internal API, can change). Tests go through the UI
+  (ESLint blocks importing `api/` there).
 - **Tags:** only `@smoke` (a few critical, fast tests). Regression = the whole suite, no tag.
 
 ## Configuration and secrets
