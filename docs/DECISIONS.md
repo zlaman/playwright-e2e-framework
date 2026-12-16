@@ -350,9 +350,10 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 
 - **Claude Code PR review** against the project's rules in `CLAUDE.md` / `AI_REVIEW_RULES.md`; authenticated with a Claude Pro
   subscription token. Set up in the first PR, so every later PR is reviewed. Without the token the job is skipped with
-  a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now
-  (it passes when skipped, and its comments don't block merging); if it blocks merges, e.g. on usage limits or an
-  outage, make it advisory again. Model: Claude Opus with high effort, set in `review.yml`, because finding subtle
+  a notice instead of failing. Its tools are limited to reading the PR and commenting. It is a required check for now:
+  it passes when skipped and also when it finds problems, but `main` requires every inline comment to be resolved, so a
+  person has to look at each one before merging. If the check itself fails, e.g. on usage limits or an outage, make it
+  advisory again. Model: Claude Opus with high effort, set in `review.yml`, because finding subtle
   bugs matters more than speed with this few PRs. It uses more of the subscription's limit; if that gets in the way,
   lower the effort or switch to Sonnet. Each push starts a new review of the whole PR, and it can find new points in
   old code every time. So the first review comments on everything, and later ones only on secrets, bugs and workflow
