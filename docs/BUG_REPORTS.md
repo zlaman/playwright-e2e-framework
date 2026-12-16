@@ -1,20 +1,21 @@
 # Bug reports
 
-Three problems found in Thinkific's course creator and editor while building this framework. Each one has a test that
-checks the expected behaviour, so it fails until the bug is fixed. The first one may be intended and needs an answer
-from the product team.
+Four problems found in Thinkific's course creator, editor and course list while building this framework. The first three
+have a test that checks the expected behaviour, so it fails until the bug is fixed. The fourth has no test on purpose.
+The first one may be intended and needs an answer from the product team.
 
-| Bug                                                                       | Severity | Test |
-| ------------------------------------------------------------------------- | -------- | ---- |
-| [1. "Start from scratch" ignores the typed course title](#bug-1)          | Low      | T11  |
-| [2. Screen readers announce the Text block as "undefined"](#bug-2)        | Medium   | T12  |
-| [3. A deleted lesson stays in the curriculum, and a reload fails](#bug-3) | High     | T13  |
+| Bug                                                                             | Severity | Test |
+| ------------------------------------------------------------------------------- | -------- | ---- |
+| [1. "Start from scratch" ignores the typed course title](#bug-1)                | Low      | T11  |
+| [2. Screen readers announce the Text block as "undefined"](#bug-2)              | Medium   | T12  |
+| [3. A deleted lesson stays in the curriculum, and a reload fails](#bug-3)       | High     | T13  |
+| [4. The only course disappears when archived, and still uses the limit](#bug-4) | High     | –    |
 
-**Environment (all three):** free plan, Chromium 160 (Playwright 1.66.0) on Linux, 1920 × 1080. Last seen on 2026-12-15;
-they happened in every full run that day. Other browsers were not checked.
+**Environment:** free plan, Chromium 160 (Playwright 1.66.0) on Linux, 1920 × 1080. Last seen on 2026-12-15:
+bugs 1–3 in every full run that day, bug 4 both times we tried it. Other browsers were not checked.
 
 **More evidence:** the [test reports](https://zlaman.github.io/playwright-e2e-framework/runs/) → "Local run" has the
-steps, video and trace of each failed test.
+steps, video and trace of each failed test (bugs 1–3).
 
 <a id="bug-1"></a>
 
@@ -112,3 +113,43 @@ found".
 | ![Deleted lesson still listed](bugs/t13-1-still-listed.png) | ![Something went wrong](bugs/t13-2-error-after-reload.png) |
 
 [Video of steps 1–3 (17 s)](bugs/t13.webm)
+
+<a id="bug-4"></a>
+
+## 4. The only course disappears when archived, and still uses the free plan's limit
+
+**Severity:** High. The course can't be restored as promised, and the user can't create another one. The app offers only a
+paid upgrade.
+
+**Steps** (free plan, which allows one course)
+
+1. Create a course and open Products → Courses.
+2. Select the course (checkbox on its tile) → "Archive courses" → "Archive".
+3. Look for the archived course.
+4. Click "Create a course".
+
+**Expected:** the dialog in step 2 says: "Archived courses move from the Courses tab to the Archive tab. [...] You can
+unarchive at any time." So there is an "Archive" tab with the course, where it can be restored or deleted.
+
+**Actual:**
+
+- After step 3 there is no "Archive" tab. The page shows "Build impactful and profitable courses", as if the account
+  never had a course.
+- After step 4 the dialog "More courses at your fingertips" asks to upgrade the plan. On the page "Build a course
+  curriculum", "Start from scratch" shows the error "Upgrade now to get unlimited courses". Neither says that an archived
+  course uses the limit.
+
+**Likely cause:** the page for an account without courses replaces the whole list, tabs included, and it ignores archived
+courses. The plan limit counts them.
+
+**Workaround:** Learner hub → "Continue learning" → "Edit" on the course → "Course settings" → "Delete course". Nothing in
+the app points to this.
+
+**Why there is no test:** if a test archives the account's only course and then fails, the cleanup doesn't find the
+course, and every test after it is blocked.
+
+| The dialog promises an "Archive" tab                | After: no tabs, no course                               | "Create a course" asks for an upgrade         |
+| --------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
+| ![Archive course dialog](bugs/archive-1-dialog.png) | ![Page without tabs](bugs/archive-2-no-archive-tab.png) | ![Upgrade dialog](bugs/archive-3-upgrade.png) |
+
+[Video (15 s)](bugs/archive.webm)
