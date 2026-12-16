@@ -15,6 +15,8 @@ jobs:
     name: Course outlines
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
+    outputs:
+      report: ${{ steps.upload.outcome }}
     defaults:
       run:
         working-directory: evals
@@ -47,8 +49,57 @@ jobs:
         if: ${{ !cancelled() && steps.check.outcome == 'success' }}
         run: node summary.ts >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the results
+        id: upload
         if: ${{ !cancelled() && steps.check.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eval-results
           path: evals/results.*
+
+  # Puts Promptfoo's HTML report on the GitHub Pages site, at /evals/. Also when an outline failed, but only from main:
+  # code that isn't merged yet never gets the write permission. Only the latest report stays online.
+  publish:
+    name: Publish to GitHub Pages
+    needs: eval
+    if: ${{ !cancelled() && needs.eval.outputs.report == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04-arm
+    # The only job that may write to the repository, so it runs no npm packages and never gets the Claude token
+    permissions:
+      contents: write
+    # The same queue as in e2e.yml (the name must stay the same): each publish replaces the whole gh-pages branch, so two at
+    # the same time could delete each other's report
+    concurrency:
+      group: publish-pages
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eval-results
+          path: eval-results
+      # The Playwright reports in site/runs/ stay as they are
+      - name: Add the report to the site
+        run: |
+          mkdir -p site/evals
+          cp eval-results/results.html site/evals/index.html
+      # A new branch without history replaces the old one, as in e2e.yml
+      - name: Push the site
+        working-directory: site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan new-site
+          git add --all
+          git commit --quiet --message "LLM eval report"
+          git push --force "https://x-access-token:$GITHUB_TOKEN@github.com/$REPOSITORY.git" new-site:gh-pages
+      - name: Link the report in the run summary
+        env:
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: echo "[Open the HTML report]($SITE/evals/) (online after about a minute)." >> "$GITHUB_STEP_SUMMARY"

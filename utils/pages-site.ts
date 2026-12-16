@@ -5,6 +5,7 @@ import { join } from 'node:path';
 //   index.html             opens the latest report
 //   runs/index.html        lists the runs
 //   runs/<name>/           one report, plus run.json with the details shown in the list
+//   evals/index.html       the report of the LLM eval: evals.yml puts it there, and nothing here touches it
 
 // A report with failed tests is about 100 MB and a Pages site may have 1 GB (see docs/DECISIONS.md)
 const runsToKeep = 5;

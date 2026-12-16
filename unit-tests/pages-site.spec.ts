@@ -85,6 +85,17 @@ test('publishing the same run again replaces its report', ({}, testInfo) => {
   expect(readdirSync(join(folder, 'site', 'runs')).sort()).toEqual(['1-1', 'index.html']);
 });
 
+// evals.yml puts the report of the LLM eval in evals/ on the same site
+test('keeps the report of the LLM eval', ({}, testInfo) => {
+  const folder = testInfo.outputDir;
+  mkdirSync(join(folder, 'site', 'evals'), { recursive: true });
+  writeFileSync(join(folder, 'site', 'evals', 'index.html'), 'eval report');
+
+  publish(folder, '1-1');
+
+  expect(readSiteFile(folder, 'evals/index.html')).toBe('eval report');
+});
+
 // The publish job has no npm packages, so the script must run with plain `node` (see e2e.yml)
 test('the script runs with plain Node', ({}, testInfo) => {
   const folder = testInfo.outputDir;
