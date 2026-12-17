@@ -205,7 +205,9 @@ Format: **Decision** – why – alternatives considered.
   product's deploy pipeline would call it after each release; I don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
   discovery (`playwright test --list`), unit tests for the scripts and the Docker build. Each is a separate required
-  status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only.
+  status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only and
+  also checks development dependencies: by default it checks only runtime ones, and all npm packages here are
+  `devDependencies`.
 - **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
   built and reviewed. `main` is protected by a ruleset: PR required, all review comments resolved, no force
