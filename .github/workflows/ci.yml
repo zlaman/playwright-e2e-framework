@@ -89,6 +89,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          # All npm packages here are devDependencies, which the action doesn't check by default
+          fail-on-scopes: runtime, development, unknown
 
   # Builds the test runner image for each platform on a native runner (no emulation) and pushes it to ghcr.io as
   # sha-<commit>-amd64 and sha-<commit>-arm64. The "Docker build" job below joins them into one image.
