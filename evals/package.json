@@ -5,6 +5,7 @@
   "description": "Promptfoo eval: do the AI-generated curricula fit their title and description?",
   "license": "MIT",
   "scripts": {
+    "validate": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo validate",
     "eval": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_REMOTE_GENERATION=1 promptfoo eval --no-cache --no-share --no-table --output results.json results.html"
   },
   "devDependencies": {

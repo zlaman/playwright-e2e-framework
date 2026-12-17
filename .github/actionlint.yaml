@@ -1,0 +1,9 @@
+# Settings for actionlint, which checks the workflow files in CI. Only things that are right but that version 1.7.12
+# doesn't know yet: try to remove them when updating it.
+self-hosted-runner:
+  # GitHub's own runners, not self-hosted
+  labels: [ubuntu-26.04, ubuntu-26.04-arm]
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

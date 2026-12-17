@@ -63,6 +63,7 @@ jobs:
     needs: eval
     if: ${{ !cancelled() && needs.eval.outputs.report == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
     # The only job that may write to the repository, so it runs no npm packages and never gets the Claude token
     permissions:
       contents: write

@@ -139,19 +139,19 @@ npm run test:smoke   # logs in to the site from .env and runs the two smoke test
 
 ## Running tests
 
-| Command                       | What it does                                                 |
-| ----------------------------- | ------------------------------------------------------------ |
-| `npm test`                    | Run all tests (regression)                                   |
-| `npm run test:smoke`          | Run only the `@smoke` tests                                  |
-| `npm run report`              | Open the HTML report of the last run                         |
-| `npm run report:hide-secrets` | Hide the login and cookies in the report's traces            |
-| `npm run report:check`        | Fail if the report still holds the login or a cookie         |
-| `npm run report:add-local`    | Clean and check the report, then add it to the Pages site    |
-| `npm run test:unit`           | Unit tests of the project's scripts (fake data, no browser)  |
-| `npm run outlines:build`      | Build new AI curricula for the [LLM eval](#bonus---llm-eval) |
-| `npm run typecheck`           | Check the TypeScript types, based on `tsconfig.json`         |
-| `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`)              |
-| `npm run format`              | Format all files with Prettier (`format:check` only checks)  |
+| Command                       | What it does                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm test`                    | Run all tests (regression)                                                               |
+| `npm run test:smoke`          | Run only the `@smoke` tests                                                              |
+| `npm run report`              | Open the HTML report of the last run                                                     |
+| `npm run report:hide-secrets` | Hide the login and cookies in the report's traces                                        |
+| `npm run report:check`        | Fail if the report still holds the login or a cookie                                     |
+| `npm run report:add-local`    | Clean and check the report, then add it to the Pages site                                |
+| `npm run test:unit`           | Unit tests of the project's scripts (fake data, no browser)                              |
+| `npm run outlines:build`      | Build new AI curricula for the [LLM eval](#bonus---llm-eval)                             |
+| `npm run typecheck`           | Check the TypeScript types, based on `tsconfig.json`                                     |
+| `npm run lint`                | Lint (e.g. a missing `await`, `waitForTimeout`), based on `eslint.config.mjs`            |
+| `npm run format`              | Format all files with Prettier (`format:check` only checks), based on `.prettierrc.json` |
 
 Any Playwright option can be added after `--`, e.g. `npm test -- --headed` or `npm test -- --repeat-each=10`.
 
@@ -189,15 +189,17 @@ from VS Code, it can fail with "Not logged in". To fix it:
 Every pull request and every push to `main` runs these checks ([`ci.yml`](.github/workflows/ci.yml)); they don't
 need secrets and don't touch the live site:
 
-| Check             | What it runs                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| Compile           | `npm run typecheck`                                                                                             |
-| Lint              | `npm run lint`                                                                                                  |
-| Format            | `npm run format:check`                                                                                          |
-| Test discovery    | `npx playwright test --list`: every test file loads                                                             |
-| Unit tests        | `npm run test:unit`: the scripts that keep secrets out of the report                                            |
-| Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                                    |
-| Docker build      | Builds the test runner image for amd64 and arm64 and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
+| Check             | What it runs                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compile           | `npm run typecheck`                                                                                                                               |
+| Lint              | `npm run lint`                                                                                                                                    |
+| Format            | `npm run format:check`                                                                                                                            |
+| Test discovery    | `npx playwright test --list`: every test file loads                                                                                               |
+| Unit tests        | `npm run test:unit`: the scripts that keep secrets out of the report                                                                              |
+| Workflow lint     | `actionlint`: mistakes in the workflow files                                                                                                      |
+| Eval setup        | The [LLM eval](#bonus---llm-eval) installs and its config loads (no model is called)                                                              |
+| Dependency review | Flags new dependencies with known vulnerabilities (PRs only)                                                                                      |
+| Docker build      | Builds the test runner image for amd64 and arm64, checks that Chrome starts in it, and pushes it to `ghcr.io` as `sha-<commit>`, `PR-<n>`, `main` |
 
 Pull requests also get an AI code review by Claude Code ([`review.yml`](.github/workflows/review.yml)),
 following [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md). To get one before opening the PR, see
