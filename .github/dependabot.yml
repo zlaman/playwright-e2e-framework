@@ -1,5 +1,5 @@
 # Weekly update PRs for npm packages, GitHub Actions (SHA pins) and the Docker base image.
-# cooldown: a new version waits 7 days, so a hacked release can be found first. Security updates don't wait.
+# cooldown: a new version waits 7 days, so a hacked release can be found first. Security updates for npm packages don't wait.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -43,11 +43,10 @@ updates:
       actions:
         patterns: ['*']
 
+  # No cooldown: Dependabot has no security updates for Docker images, so it would also delay Ubuntu's security fixes
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
-    cooldown:
-      default-days: 7
     commit-message:
       prefix: chore

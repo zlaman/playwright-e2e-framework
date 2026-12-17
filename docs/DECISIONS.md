@@ -269,7 +269,9 @@ Format: **Decision** – why – alternatives considered.
   image. TypeScript is held below 6.1 until typescript-eslint supports TypeScript 7. It doesn't update the
   `NODE_VERSION` and `PLAYWRIGHT_VERSION` build arguments in the Dockerfile: those are changed by hand. A Playwright
   bump from Dependabot fails the image build until `PLAYWRIGHT_VERSION` matches, which is the reminder. A new version
-  waits 7 days (`cooldown`), so a hacked release can be found first; security updates don't wait.
+  of an npm package or an action waits 7 days (`cooldown`), so a hacked release can be found first. Security updates for
+  npm packages don't wait. The base image has no cooldown: Dependabot has no security updates for Docker images, so it
+  would also delay Ubuntu's security fixes.
 - **One e2e workflow with two jobs:** `test` (tests, redaction, secret check, zip artifact, run summary) → `publish`
   (Pages). Only `publish` may write; it runs even when tests fail, but only with the workflow from `main`, and it runs
   no npm packages: a hacked one could misuse the write permission. Its script uses only Node's own modules, and only
