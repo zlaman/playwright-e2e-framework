@@ -200,14 +200,20 @@ Format: **Decision** – why – alternatives considered.
 
 - **E2E tests run only on request.** `workflow_dispatch` with `tag`, `suite`, `environment` and `workers` inputs (the
   only environment so far is `personal`: my own free school on the live Thinkific site, not a company's production or
-  staging). A nightly `schedule` is planned, commented out at first. No e2e runs on push/PR: a test repo can have many
+  staging). No nightly `schedule` yet: Cloudflare blocks the login from GitHub's machines (see Challenges), so
+  every run would fail. No e2e runs on push/PR: a test repo can have many
   PRs a day, and each run uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the
   product's deploy pipeline would call it after each release; I don't own Thinkific's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
-  discovery (`playwright test --list`), unit tests for the scripts and the Docker build. Each is a separate required
+  discovery (`playwright test --list`), unit tests for the scripts, `actionlint` for the workflow
+  files, the setup of the LLM eval and the Docker build. Each is a separate required
   status check. Pushes to branches without a PR run nothing. Dependency review runs on PRs only and
   also checks development dependencies: by default it checks only runtime ones, and all npm packages here are
   `devDependencies`.
+- **`actionlint` checks the workflow files,** because `e2e.yml` and `evals.yml` run only by hand: without it, a mistake
+  there shows up after the merge. Its Docker image is pinned by digest. Version 1.7.12 doesn't know the Ubuntu 26.04 runners and
+  `queue: max` yet, so `.github/actionlint.yaml` allows them.
+- **Every job has a time limit.** GitHub's default is 6 hours, and a stuck publish job would block the next one.
 - **CI first, then code.** The first PR after the bootstrap commit (`.gitignore` only, pushed directly because a
   PR needs an existing `main`) brought the scaffold, all CI checks and the AI review, so every later PR is checked,
   built and reviewed. `main` is protected by a ruleset: PR required, all review comments resolved, no force
@@ -234,6 +240,8 @@ Format: **Decision** – why – alternatives considered.
   _Alternatives:_ no Docker (runner installs browsers) – simpler, but no reproducible artifact; the official
   Playwright image – twice as big, as it holds
   all browsers: 1,067 MB compressed against 516 MB for this image (amd64, measured 2026-12-15).
+- **The image is checked before it is pushed.** The e2e runs are started by hand, so a broken image could stay unnoticed for
+  long. CI runs the unit tests in it and starts Chrome once, without the live site.
 - **Base image: Ubuntu 26.04 LTS, pinned exactly** (`ubuntu:resolute-<date>@sha256:...`). Playwright supports it
   (`v1.66.0-resolute` official image). The `26.04` tag moves with every Ubuntu rebuild; the dated tag names the
   build for readers, and the digest guarantees it (tags can be moved, digests can't). Dependabot proposes both when
@@ -260,7 +268,8 @@ Format: **Decision** – why – alternatives considered.
 - **Dependabot** proposes weekly updates for npm packages, GitHub Actions (it updates the SHA pins) and the base
   image. TypeScript is held below 6.1 until typescript-eslint supports TypeScript 7. It doesn't update the
   `NODE_VERSION` and `PLAYWRIGHT_VERSION` build arguments in the Dockerfile: those are changed by hand. A Playwright
-  bump from Dependabot fails the image build until `PLAYWRIGHT_VERSION` matches, which is the reminder.
+  bump from Dependabot fails the image build until `PLAYWRIGHT_VERSION` matches, which is the reminder. A new version
+  waits 7 days (`cooldown`), so a hacked release can be found first; security updates don't wait.
 - **One e2e workflow with two jobs:** `test` (tests, redaction, secret check, zip artifact, run summary) → `publish`
   (Pages). Only `publish` may write; it runs even when tests fail, but only with the workflow from `main`, and it runs
   no npm packages: a hacked one could misuse the write permission. Its script uses only Node's own modules, and only
@@ -287,7 +296,7 @@ Format: **Decision** – why – alternatives considered.
     report artifacts about 14 days instead of 90 (Pages keeps the history).
   - Actions cache: 10 GB per repo, entries unused for 7 days are deleted. The Docker layer cache for two platforms
     fits; when it's full, the oldest entries go first, so the worst case is a slower build.
-  - 20 concurrent jobs on the Free plan, shared by x64 and ARM. One push runs about 9 jobs.
+  - 20 concurrent jobs on the Free plan, shared by x64 and ARM. One push to a PR runs 12 jobs.
 
 ## Security
 
@@ -392,6 +401,8 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   - _The report is on GitHub Pages,_ at `/evals/`, only the latest one. The eval and the e2e tests publish to the same
     branch and each publish replaces it, so both jobs wait in one `concurrency` group. The eval job changes only
     `evals/`. The e2e job changes `runs/` and the start page, and never touches `evals/`.
+  - _CI checks only its setup:_ `npm ci` and `promptfoo validate` on every PR, so a Dependabot update that doesn't install
+    is noticed. _Limit:_ an update that breaks the judge itself shows only in a real run, so start one after updating.
   - _What leaves the machine:_ the curricula go to Claude. Sharing and telemetry are off; Promptfoo still sends one
     "telemetry disabled" message with a random ID and its version, without any project data.
   - _The Claude token in CI:_ only the step that runs the eval gets it, not `npm ci`. The judge has no tools, so a text in a

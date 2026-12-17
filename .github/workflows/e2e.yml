@@ -111,6 +111,7 @@ jobs:
     needs: test
     if: ${{ !cancelled() && needs.test.outputs.report == 'success' && inputs.tag == 'main' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
     # The only job that may write to the repository
     permissions:
       contents: write
