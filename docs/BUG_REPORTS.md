@@ -45,7 +45,7 @@ confusing screen: the button is on the same page as a required title field, and 
 | ---------------------------------------------------------- | ----------------------------------------------------- |
 | ![Course creator with a title](bugs/t11-1-typed-title.png) | ![Editor shows New course](bugs/t11-2-new-course.png) |
 
-[Video (10 s)](bugs/t11.webm)
+https://github.com/user-attachments/assets/22bea136-f73f-4982-bbcd-fb0ece964b90
 
 <a id="bug-2"></a>
 
@@ -73,11 +73,11 @@ This breaks WCAG 2.2, success criterion 4.1.2 "Name, Role, Value" (level A).
 
 **Workaround:** none.
 
-The bug is not visible on the screen; this is the field it is about ("Some text"):
+The field ("Some text") looks fine; DevTools shows its label:
 
-![Text block in the editor](bugs/t12-text-block.png)
+![DevTools: the Text block has aria-label="undefined"](bugs/t12-text-block.png)
 
-[Video (17 s)](bugs/t12.webm)
+https://github.com/user-attachments/assets/8cb511b4-1d84-4872-8370-56c2d84a104d
 
 <a id="bug-3"></a>
 
@@ -112,7 +112,9 @@ found".
 | ----------------------------------------------------------- | ---------------------------------------------------------- |
 | ![Deleted lesson still listed](bugs/t13-1-still-listed.png) | ![Something went wrong](bugs/t13-2-error-after-reload.png) |
 
-[Video of steps 1–3 (17 s)](bugs/t13.webm)
+Video of steps 1–4:
+
+https://github.com/user-attachments/assets/be224f18-607f-4cb0-833d-7ee5ea5fd300
 
 <a id="bug-4"></a>
 
@@ -152,4 +154,4 @@ course, and every test after it is blocked.
 | --------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
 | ![Archive course dialog](bugs/archive-1-dialog.png) | ![Page without tabs](bugs/archive-2-no-archive-tab.png) | ![Upgrade dialog](bugs/archive-3-upgrade.png) |
 
-[Video (15 s)](bugs/archive.webm)
+https://github.com/user-attachments/assets/99bd7fb8-a283-4854-8ca4-60f15f6d08b9
