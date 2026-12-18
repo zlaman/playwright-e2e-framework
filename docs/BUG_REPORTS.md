@@ -114,7 +114,7 @@ found".
 
 Video of steps 1–4:
 
-https://github.com/user-attachments/assets/753e0f15-78eb-4f79-9fa6-935a3295ed45
+https://github.com/user-attachments/assets/be224f18-607f-4cb0-833d-7ee5ea5fd300
 
 <a id="bug-4"></a>
 
