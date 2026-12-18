@@ -73,9 +73,9 @@ This breaks WCAG 2.2, success criterion 4.1.2 "Name, Role, Value" (level A).
 
 **Workaround:** none.
 
-The bug is not visible on the screen; this is the field it is about ("Some text"):
+The field ("Some text") looks fine; DevTools shows its label:
 
-![Text block in the editor](bugs/t12-text-block.png)
+![DevTools: the Text block has aria-label="undefined"](bugs/t12-text-block.png)
 
 [Video (17 s)](bugs/t12.webm)
 
@@ -112,7 +112,7 @@ found".
 | ----------------------------------------------------------- | ---------------------------------------------------------- |
 | ![Deleted lesson still listed](bugs/t13-1-still-listed.png) | ![Something went wrong](bugs/t13-2-error-after-reload.png) |
 
-[Video of steps 1–3 (17 s)](bugs/t13.webm)
+[Video of steps 1–4 (21 s)](bugs/t13.webm)
 
 <a id="bug-4"></a>
 
