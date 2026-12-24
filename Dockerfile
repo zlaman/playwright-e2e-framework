@@ -9,6 +9,7 @@ LABEL org.opencontainers.image.source=https://github.com/zlaman/playwright-e2e-f
 # 1. Node.js from NodeSource's apt repository (Ubuntu's own package is Node 22). apt checks the repository's
 # signature and picks the build for the image's architecture (amd64 or arm64).
 # The signing key itself is checked against a pinned SHA-256, so a replaced key fails the build
+# (key fingerprint 6F71F525282841EEDAF851B42F59B5F99B1BE0B4).
 ARG NODE_VERSION=26.15.0-1nodesource1
 ARG NODESOURCE_KEY_SHA256=b42e0321dabdc24e892115da705cf061167eac12a317f23d329862d0aa0a271d
 RUN apt-get update \
