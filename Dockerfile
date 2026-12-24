@@ -1,5 +1,4 @@
 # Test runner image: Ubuntu 26.04 + Node.js 26 + Chrome for Testing + project dependencies and code.
-# Layers go from rarely to often changed, so a normal commit rebuilds only the last layer.
 # No secrets here: they are passed only at `docker run`.
 # Ubuntu 26.04 LTS (resolute), pinned exactly: the dated tag names the Ubuntu build, the digest guarantees it
 # (a tag can be moved, a digest can't). Dependabot proposes both when Ubuntu publishes a new build.

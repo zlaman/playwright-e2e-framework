@@ -10,15 +10,16 @@ export default defineConfig({
   fullyParallel: true,
   // Per test (Playwright's default is 30 s, too short for the long journeys)
   timeout: 60_000,
-  // In CI: a leftover test.only fails the run, and so does a test that passes only on retry
+  // In CI: a leftover test.only (potentially used for debugging) fails the run
   forbidOnly: env.isCI,
+  // In CI: a test that passes only on retry (flaky) fails the run
   failOnFlakyTests: env.isCI,
   retries: env.isCI ? 1 : 0,
   workers: env.workers,
   reporter: env.isCI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list'], ['html']],
   use: {
     baseURL: env.baseUrl,
-    // Every test starts logged in, with the session saved by the global setup
+    // Every test starts logged in, with the session (cookies, local storage) saved by the global setup
     storageState: authFile,
     // getByTestId() finds the app's own test ids (data-qa="...")
     testIdAttribute: 'data-qa',
@@ -27,7 +28,6 @@ export default defineConfig({
     headless: env.isCI ? true : env.headless,
     // Full HD, the same locally and in CI, so layouts (and screenshots) don't depend on the machine
     viewport: { width: 1920, height: 1080 },
-    // Maximum times, not pauses: a step continues as soon as it can. Without them, a stuck step uses up the whole test's time.
     // One action, e.g. a click: waits until the button is visible and enabled
     actionTimeout: 15_000,
     // Opening or reloading a page. The page objects wait only for the HTML (domcontentloaded), not for slow analytics scripts.

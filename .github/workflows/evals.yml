@@ -1,6 +1,6 @@
 # LLM eval: does each saved AI curriculum fit its title and description? Claude Haiku decides (see evals/ and docs/DECISIONS.md).
 # Started only by hand and not a required check, so it never blocks a merge. It reads the saved curricula in
-# evals/outlines.json: no browser and no Thinkific login. Runs on the runner itself, not in the Docker image.
+# evals/outlines.json: no browser and no login to the app. Runs on the runner itself, not in the Docker image.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret, the same one as the AI review.
 name: LLM eval
 

@@ -1,6 +1,6 @@
 # Bug reports
 
-Four problems found in Thinkific's course creator, editor and course list while building this framework. The first three
+Four problems found in the app's course creator, editor and course list while building this framework. The first three
 have a test that checks the expected behaviour, so it fails until the bug is fixed. The fourth has no test on purpose.
 The first one may be intended and needs an answer from the product team.
 
