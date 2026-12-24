@@ -11,7 +11,7 @@ Format: **Decision** – why – alternatives considered.
   change is fixed in one place. Locators live inside the page objects: that is the "selectors" layer. Dialogs are
   separate classes, created only by the page method that opens them (enforced by ESLint), so a test can't use a
   dialog that isn't open.
-- **The app's own test ids first, then user-facing locators.** Thinkific marks most controls with `data-qa`
+- **The app's own test ids first, then user-facing locators.** The app marks most controls with `data-qa`
   (`testIdAttribute: 'data-qa'`, so `getByTestId()` finds them). They survive wording and language changes and are
   made for tests by the app's team. Where there is none (the sign-in page, error messages), `getByRole` /
   `getByLabel`. _Alternatives:_ role and name everywhere – also checks what users see and hear, but breaks on any
@@ -45,7 +45,7 @@ Format: **Decision** – why – alternatives considered.
 - **A small TypeScript subset.** Classes, `async`/`await`, simple types, two simple generics (fixtures and `step()`).
   Strict mode on. Readable over clever.
 - **UI for everything under test, API only for the cleanup.** AI course creation has no API and is the tested feature, so it is
-  always driven through the UI. The plan was to use an API for cleanup and checks, but Thinkific's public APIs need an
+  always driven through the UI. The plan was to use an API for cleanup and checks, but the app's public APIs need an
   API Access Token, which requires a paid plan ("Grow" or above); the free plan has no API section at all. Even then
   the REST Admin API is read-only for courses, and the public GraphQL API can create and duplicate courses but shows
   no course delete. So setup ("Start from scratch") and checks go through the UI too. The one exception is the cleanup
@@ -170,7 +170,7 @@ Format: **Decision** – why – alternatives considered.
     checked.
   - **Bigger, noisier traces and reports:** every trace also records the third-party calls, with their cookies and
     visitor IDs. Redaction and the secret check have more to scan, and the report grows.
-  - **Timing numbers include their load:** step durations in reports are not pure Thinkific performance.
+  - **Timing numbers include their load:** step durations in reports are not pure app performance.
 
 ## Parallel runs and sharding
 
@@ -188,7 +188,7 @@ Format: **Decision** – why – alternatives considered.
   only while a single run uses the pool at a time. _Also:_ a paid plan with a higher course limit would allow
   parallel tests on one account, but tests would still have to avoid touching each other's courses.
 - **Measure when the pool exists.** Then run the suite with 1, 2, 4 and 8 workers and record duration and errors here.
-  UI tests mostly wait, so workers can exceed the CPU count; the likely limit is Thinkific (AI rate limits), not the
+  UI tests mostly wait, so workers can exceed the CPU count; the likely limit is the app (AI rate limits), not the
   runner. Add shards only when one machine is at its best worker count and the suite is still slower than ~10
   minutes.
 - **No shards yet.** With one account only one shard could run, so the pipeline would have a merge job and a field that
@@ -199,11 +199,11 @@ Format: **Decision** – why – alternatives considered.
 ## CI
 
 - **E2E tests run only on request.** `workflow_dispatch` with `tag`, `suite`, `environment` and `workers` inputs (the
-  only environment so far is `personal`: my own free school on the live Thinkific site, not a company's production or
+  only environment so far is `personal`: my own free school on the live site, not a company's production or
   staging). No nightly `schedule` yet: Cloudflare blocks the login from GitHub's machines (see Challenges), so
   every run would fail. No e2e runs on push/PR: a test repo can have many
   PRs a day, and each run uses AI credits on a live site. _Not used:_ `repository_dispatch` – in a real setup the
-  product's deploy pipeline would call it after each release; I don't own Thinkific's deploys.
+  product's deploy pipeline would call it after each release; I don't own the app's deploys.
 - **PR checks without the live site.** On every PR and push to `main`: compile (`tsc --noEmit`), lint, format, test
   discovery (`playwright test --list`), unit tests for the scripts, `actionlint` for the workflow
   files, the setup of the LLM eval and the Docker build. Each is a separate required
@@ -357,7 +357,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
   with write access get a review, the change is visible in the diff, and the AI review never blocks or approves a
   merge. With more contributors, read both files from `main`.
 - **Test account.** A real setup would use a dedicated test account with the minimum role; here it is the account
-  Thinkific provided. When the project ends: change the password, revoke tokens, delete secrets or archive the repo.
+  I was given. When the project ends: change the password, revoke tokens, delete secrets or archive the repo.
 
 ## AI in the project
 
@@ -436,7 +436,7 @@ The repo, its logs, the Docker image and the report are public, so sensitive dat
 - **More Claude Code skills:** `new-test` (adds a test in this project's style) and `triage-failure` (classifies a failed run and
   suggests the next step).
 
-- **Component classes for the app's UI library widgets.** Thinkific is built on its design system (Chalk), so its
+- **Component classes for the app's UI library widgets.** The app is built on its design system (Chalk), so its
   selects, text fields and modals share one structure. A small class per widget that takes a root locator (like
   HtmlElements blocks in Java + Selenium), e.g. `ChalkSelect`, would remove repeated code. Add one only when a
   non-trivial widget is used in two or more places (likely: the Instructor select, the AG Grid course list); for now

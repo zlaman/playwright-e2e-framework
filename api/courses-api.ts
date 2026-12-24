@@ -40,7 +40,7 @@ export class CoursesApi {
       );
       const { userErrors } = data.deleteCourse;
       if (userErrors && userErrors.length > 0) {
-        throw new Error(`Thinkific did not delete course '${courseId}': ${hideSecrets(JSON.stringify(userErrors))}`);
+        throw new Error(`The app did not delete course '${courseId}': ${hideSecrets(JSON.stringify(userErrors))}`);
       }
     });
   }
@@ -76,7 +76,7 @@ export class CoursesApi {
     // GraphQL answers 200 also when something went wrong, so check the content too
     if (!response.ok || !answer.data || answer.errors) {
       // Hide first, then cut: half an email would not be recognized
-      throw new Error(`Thinkific's API answered ${response.status}: ${hideSecrets(text).slice(0, 300)}`);
+      throw new Error(`The app's API answered ${response.status}: ${hideSecrets(text).slice(0, 300)}`);
     }
     return answer.data;
   }

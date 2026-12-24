@@ -27,7 +27,7 @@ runs on GitHub stop at the login, because Cloudflare blocks it with a bot protec
 
 ## What is tested
 
-The app is Thinkific's AI course creator. After exploring it by hand, I chose four user journeys (14 tests):
+The app is an AI course creator on a live online course platform. After exploring it by hand, I chose four user journeys (14 tests):
 
 | Journey                     | What the tests check                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------- |

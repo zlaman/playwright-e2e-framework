@@ -1,6 +1,6 @@
 # Test plan
 
-What the e2e suite tests in Thinkific's AI course creation. Decisions: [DECISIONS.md](DECISIONS.md).
+What the e2e suite tests in the app's AI course creation. Decisions: [DECISIONS.md](DECISIONS.md).
 
 **Scope:** create a course with AI, update it, edit its structure, publish it, delete it. Other products are out.
 

@@ -5,8 +5,8 @@ Conventions for AI assistants (and humans) working on this repo. Decisions and t
 
 ## What this is
 
-A Playwright + TypeScript end-to-end framework for an AI-powered course creation feature (a live web app owned
-by Thinkific). Page Object Model, run in GitHub Actions inside a custom Docker image, HTML reports on GitHub Pages.
+A Playwright + TypeScript end-to-end framework for an AI-powered course creation feature (a live web
+app). Page Object Model, run in GitHub Actions inside a custom Docker image, HTML reports on GitHub Pages.
 
 ## Code rules
 
